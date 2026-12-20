@@ -1,6 +1,11 @@
 {
- "version": 14,
+ "version": 15,
  "notes": [
+  {
+   "v": 15,
+   "date": "2026-12-19",
+   "msg": "Spanish phone alerts"
+  },
   {
    "v": 14,
    "date": "2026-12-18",

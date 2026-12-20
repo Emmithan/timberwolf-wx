@@ -60,6 +60,65 @@ DO_NOW = {"Tornado Warning": "Go to a basement or small inside room on the lowes
           "Ice Storm Warning": "Stay off the roads; expect power outages.",
           "Winter Storm Warning": "Heavy snow or ice: plan to stay put or allow lots of extra time.",
           "Snow Squall Warning": "Sudden whiteout ahead: slow down or delay travel."}
+# ---------- Español: phones set to Spanish get every notification in Spanish ----------
+EVENT_ES = {"Tornado Warning": "Aviso de tornado", "Tornado Emergency": "Emergencia por tornado", "Tornado Watch": "Vigilancia de tornado",
+            "Severe Thunderstorm Warning": "Aviso de tormenta eléctrica severa", "Severe Thunderstorm Watch": "Vigilancia de tormenta eléctrica severa",
+            "Flash Flood Warning": "Aviso de inundación repentina", "Flash Flood Emergency": "Emergencia por inundación repentina", "Flood Warning": "Aviso de inundación",
+            "Flood Watch": "Vigilancia de inundación", "Flood Advisory": "Advertencia de inundación", "Extreme Wind Warning": "Aviso de vientos extremos",
+            "Winter Storm Warning": "Aviso de tormenta invernal", "Winter Storm Watch": "Vigilancia de tormenta invernal", "Winter Weather Advisory": "Advertencia de clima invernal",
+            "Blizzard Warning": "Aviso de ventisca", "Ice Storm Warning": "Aviso de tormenta de hielo", "Snow Squall Warning": "Aviso de ráfagas de nieve",
+            "Wind Chill Warning": "Aviso de sensación térmica peligrosa", "Wind Chill Advisory": "Advertencia de sensación térmica", "Extreme Cold Warning": "Aviso de frío extremo",
+            "Extreme Cold Watch": "Vigilancia de frío extremo", "Cold Weather Advisory": "Advertencia de clima frío", "Heat Advisory": "Advertencia de calor",
+            "Excessive Heat Warning": "Aviso de calor excesivo", "Extreme Heat Warning": "Aviso de calor extremo", "Excessive Heat Watch": "Vigilancia de calor excesivo",
+            "Extreme Heat Watch": "Vigilancia de calor extremo", "High Wind Warning": "Aviso de vientos fuertes", "High Wind Watch": "Vigilancia de vientos fuertes",
+            "Wind Advisory": "Advertencia de viento", "Dense Fog Advisory": "Advertencia de niebla densa", "Red Flag Warning": "Aviso de bandera roja (peligro de incendios)",
+            "Fire Weather Watch": "Vigilancia de clima de incendios", "Freeze Warning": "Aviso de helada", "Freeze Watch": "Vigilancia de helada", "Frost Advisory": "Advertencia de escarcha"}
+DO_NOW_ES = {"Tornado Warning": "Ve ahora a un sótano o a un cuarto pequeño interior del piso más bajo.",
+             "Tornado Emergency": "PROTÉGETE AHORA en un sótano o en el cuarto más interior.",
+             "Severe Thunderstorm Warning": "Entra a un lugar cerrado y aléjate de las ventanas.",
+             "Flash Flood Warning": "Aléjate de zonas bajas; nunca manejes por caminos inundados.",
+             "Extreme Wind Warning": "Refúgiate ahora como lo harías por un tornado.",
+             "Blizzard Warning": "Evita viajar; visibilidad casi nula.",
+             "Ice Storm Warning": "Evita manejar; espera apagones.",
+             "Winter Storm Warning": "Nieve fuerte o hielo: planea quedarte en casa o sal con mucho tiempo extra.",
+             "Snow Squall Warning": "Ventisca repentina más adelante: baja la velocidad o retrasa tu viaje."}
+SPC_ES = {1: "Marginal", 2: "ligero", 3: "aumentado", 4: "moderado", 5: "alto"}
+SPC_SAY_ES = {2: "Es posible que haya tormentas severas dispersas.", 3: "Es posible que haya numerosas tormentas severas.",
+              4: "Es probable que haya tormentas severas extensas; ten un plan de refugio.", 5: "Se espera un brote importante de tiempo severo; prepárate para actuar ante los avisos."}
+DAYS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+WX_ES = {"mostly sunny": "mayormente soleado", "partly sunny": "parcialmente soleado", "sunny": "soleado", "mostly clear": "mayormente despejado", "clear": "despejado",
+         "fair": "despejado", "partly cloudy": "parcialmente nublado", "mostly cloudy": "mayormente nublado", "cloudy": "nublado", "overcast": "cubierto",
+         "a few clouds": "algunas nubes", "slight chance": "ligera posibilidad de", "chance": "posibilidad de", "likely": "probable", "light rain": "lluvia ligera",
+         "heavy rain": "lluvia fuerte", "rain showers": "chubascos", "showers and thunderstorms": "chubascos y tormentas eléctricas", "showers": "chubascos",
+         "thunderstorms": "tormentas eléctricas", "thunderstorm": "tormenta eléctrica", "light snow": "nieve ligera", "heavy snow": "nieve fuerte", "snow showers": "chubascos de nieve",
+         "flurries": "copos de nieve", "blowing snow": "ventisca", "freezing rain": "lluvia helada", "freezing drizzle": "llovizna helada", "sleet": "aguanieve",
+         "wintry mix": "mezcla invernal", "rain and snow": "lluvia y nieve", "drizzle": "llovizna", "patchy fog": "niebla dispersa", "areas of fog": "áreas de niebla",
+         "fog/mist": "niebla", "fog": "niebla", "mist": "neblina", "haze": "calima", "smoke": "humo", "windy": "ventoso", "breezy": "con brisa", "then": "luego", "and": "y",
+         "snow": "nieve", "rain": "lluvia", "today": "hoy", "tonight": "esta noche", "this afternoon": "esta tarde", "overnight": "madrugada",
+         **{d: e for d, e in zip(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], DAYS_ES)},
+         **{f"{d} night": f"{e} por la noche" for d, e in zip(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], DAYS_ES)}}
+_WX_RE = re.compile(r"(?<![\w])(" + "|".join(re.escape(k) for k in sorted(WX_ES, key=len, reverse=True)) + r")(?![\w])", re.I)
+
+
+def es_wx(text: str) -> str:
+    """NWS forecast / observation wording in Spanish (whole phrases, longest first)."""
+    out = _WX_RE.sub(lambda m: WX_ES[m.group(1).lower()], text or "")
+    return out[:1].upper() + out[1:]
+
+
+def event_es(ev: str) -> str:
+    if ev in EVENT_ES:
+        return EVENT_ES[ev]
+    for en, es in (("Warning", "Aviso"), ("Watch", "Vigilancia"), ("Advisory", "Advertencia")):
+        if ev.endswith(en):
+            return f"{es}: {ev}"
+    return ev
+
+
+def lang_of(s) -> str:
+    return "es" if s.get("lg") == "es" else "en"
+
+
 SPC = {"MRGL": (1, "Marginal"), "SLGT": (2, "Slight"), "ENH": (3, "Enhanced"), "MDT": (4, "Moderate"), "HIGH": (5, "High")}
 SPC_SAY = {2: "Scattered severe storms are possible.", 3: "Numerous severe storms are possible.", 4: "Widespread severe storms are likely; have a shelter plan.",
            5: "A major severe weather outbreak is expected; be ready to act on warnings."}
@@ -91,7 +150,12 @@ class Mailbox:
 
 
 def send(box: Mailbox, vapid, topic: str, title, body: str, tag: str, ttl=3600, urgency="normal", url=SITE, places=None, who=None, extra=None) -> int:
-    """title may be a function of the device's matching places (to name them); places limits who gets it."""
+    """title/body: a string, a function of the device's matching places, or {"en": ..., "es": ...} of those (picked by the phone's language).
+    places limits who gets it."""
+    def pick(v, mine, lang):
+        if isinstance(v, dict):
+            v = v.get(lang) or v.get("en")
+        return v(mine) if callable(v) else v
     from pywebpush import WebPushException, webpush
     dead, n, shown = [], 0, ""
     for s in box.subs():
@@ -100,9 +164,10 @@ def send(box: Mailbox, vapid, topic: str, title, body: str, tag: str, ttl=3600, 
         mine = [p for p in (s.get("p") or ["kc"]) if places is None or p in places]
         if (places is not None and not mine) or (who and not who(s)):
             continue
-        shown = title(mine) if callable(title) else title
+        lang = lang_of(s)
+        shown, text = pick(title, mine, lang), pick(body, mine, lang)
         icon = f"icons/wolf-orange-{'black' if s.get('ico') == 'black' else 'white'}.png"     # the wolf each person picked
-        payload = json.dumps({"title": shown, "body": body, "tag": tag, "url": url, "urgent": urgency == "high", "icon": icon, **(extra or {})})
+        payload = json.dumps({"title": shown, "body": text, "tag": tag, "url": url, "urgent": urgency == "high", "icon": icon, **(extra or {})})
         try:
             webpush(subscription_info=s["s"], data=payload, vapid_private_key=vapid, vapid_claims={"sub": "https://emmithan.github.io"},
                     ttl=ttl, headers={"Urgency": urgency}, timeout=15)
@@ -116,7 +181,7 @@ def send(box: Mailbox, vapid, topic: str, title, body: str, tag: str, ttl=3600, 
         except Exception as e:
             log.warning("push failed: %s", e)
     box.remove(dead)
-    log.info("sent %r to %d device(s)%s", shown or (title if not callable(title) else tag), n, f", removed {len(dead)} expired" if dead else "")
+    log.info("sent %r to %d device(s)%s", shown or tag, n, f", removed {len(dead)} expired" if dead else "")
     return n
 
 
@@ -124,11 +189,14 @@ def icon_for(event: str) -> str:
     return next((v for k, v in ICON.items() if k in event), "⚠️")
 
 
-def fmt(t: str | None) -> str:
+def fmt(t: str | None, lang="en") -> str:
     if not t:
         return ""
     d = datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(TZ)
     today = datetime.now(TZ).date()
+    if lang == "es":
+        day = "" if d.date() == today else ("mañana " if d.date() == today + timedelta(days=1) else DAYS_ES[d.weekday()] + " ")
+        return day + d.strftime("%-I:%M ") + ("a. m." if d.hour < 12 else "p. m.")
     day = "" if d.date() == today else ("tomorrow " if d.date() == today + timedelta(days=1) else d.strftime("%a "))
     return day + d.strftime("%-I:%M %p")
 
@@ -176,8 +244,14 @@ def do_alerts(box, vapid, st) -> bool:
         def title(mine, ev=ev, kc_who=kc_who):
             names = [kc_who if m == "kc" else place_label(m) for m in mine]
             return f"{icon_for(ev)} {ev}: {' & '.join(n for n in names if n)}"
-        until = fmt(p.get("ends") or p.get("expires"))
-        body = (f"Until {until}. " if until else "") + DO_NOW.get(ev, (p.get("headline") or "")[:140])
+        def title_es(mine, ev=ev, kc_who=kc_who):
+            names = [kc_who.replace(" & ", " y ") if m == "kc" else place_label(m) for m in mine]
+            return f"{icon_for(ev)} {event_es(ev)}: {' y '.join(n for n in names if n)}"
+        end = p.get("ends") or p.get("expires")
+        until, until_es = fmt(end), fmt(end, "es")
+        body = {"en": (f"Until {until}. " if until else "") + DO_NOW.get(ev, (p.get("headline") or "")[:140]),
+                "es": (f"Hasta {until_es}{' ' if until_es.endswith('.') else '. '}" if until_es else "") + DO_NOW_ES.get(ev, "Emitido por el Servicio Meteorológico Nacional. Abre Timberwolf Wx para más detalles.")}
+        title = {"en": title, "es": title_es}
         urgent = ev in ("Tornado Warning", "Tornado Emergency", "Extreme Wind Warning", "Flash Flood Warning", "Severe Thunderstorm Warning")
         send(box, vapid, topic, title, body, tag=re.sub(r"\W+", "-", ev.lower()), ttl=3600 if warn else 4 * 3600, urgency="high" if urgent else "normal", places=x["places"])
     return changed
@@ -228,10 +302,17 @@ def morning_one(box, vapid, place, la, lo) -> bool:
     def line(q):
         pop = (q.get("probabilityOfPrecipitation") or {}).get("value")
         return f"{q['name']}: {q['shortForecast'].lower()}, {'high' if q['isDaytime'] else 'low'} {q['temperature']}°" + (f" ({pop}% rain/snow)" if pop and pop >= 30 else "")
+    def line_es(q):
+        pop = (q.get("probabilityOfPrecipitation") or {}).get("value")
+        return f"{es_wx(q['name'])}: {es_wx(q['shortForecast']).lower()}, {'máxima' if q['isDaytime'] else 'mínima'} {q['temperature']}°" + (f" ({pop}% lluvia/nieve)" if pop and pop >= 30 else "")
     parts = [line(q) for q in P[:3]]
     temps = [q["temperature"] for q in P[:2]]
-    tip = " Bundle up!" if min(temps) <= 25 else " Grab an umbrella." if any(((q.get("probabilityOfPrecipitation") or {}).get("value") or 0) >= 50 for q in P[:2]) else ""
-    send(box, vapid, "morning", f"☀️ Good morning, {place_label(place)}", ". ".join(parts) + "." + tip, tag=f"morning-{place_label(place)}", ttl=4 * 3600, places={place})
+    wet = any(((q.get("probabilityOfPrecipitation") or {}).get("value") or 0) >= 50 for q in P[:2])
+    tip = " Bundle up!" if min(temps) <= 25 else " Grab an umbrella." if wet else ""
+    tip_es = " ¡Abrígate bien!" if min(temps) <= 25 else " Lleva paraguas." if wet else ""
+    lbl = place_label(place)
+    send(box, vapid, "morning", {"en": f"☀️ Good morning, {lbl}", "es": f"☀️ Buenos días, {lbl.replace(' & ', ' y ')}"},
+         {"en": ". ".join(parts) + "." + tip, "es": ". ".join(line_es(q) for q in P[:3]) + "." + tip_es}, tag=f"morning-{lbl}", ttl=4 * 3600, places={place})
     return True
 
 
@@ -281,7 +362,11 @@ def outlook_one(box, vapid, st, days, place) -> bool:
         today = datetime.now(TZ).date()
         when = "today" if cday <= today else "tomorrow" if cday == today + timedelta(days=1) else cday.strftime("%A")
         name = [v[1] for v in SPC.values() if v[0] == best][0]
-        send(box, vapid, "outlook", f"⛈️ {name} risk of severe storms {when}: {place_label(place)}", f"Level {best} of 5. {SPC_SAY.get(best, '')} Open Timberwolf Wx for timing and details.",
+        when_es = "hoy" if cday <= today else "mañana" if cday == today + timedelta(days=1) else "el " + DAYS_ES[cday.weekday()]
+        lbl = place_label(place)
+        send(box, vapid, "outlook", {"en": f"⛈️ {name} risk of severe storms {when}: {lbl}", "es": f"⛈️ Riesgo {SPC_ES[best]} de tormentas severas {when_es}: {lbl.replace(' & ', ' y ')}"},
+             {"en": f"Level {best} of 5. {SPC_SAY.get(best, '')} Open Timberwolf Wx for timing and details.",
+              "es": f"Nivel {best} de 5. {SPC_SAY_ES.get(best, '')} Abre Timberwolf Wx para ver horarios y detalles."},
              tag=f"outlook-{cday}-{place_label(place)}", ttl=12 * 3600, places={place})
         st[key] = best
         changed = True
@@ -390,6 +475,15 @@ def do_banner(box, vapid, st) -> bool:
         icon = wx_icon(o.get("text"), sun_elev(la, lo, when) > -0.83)
         t, f = o["temp_f"], o.get("feels_f")
         title = f"{WX_EMOJI.get(icon, '')} {t}° {o.get('text') or ''}".strip() + (f" · feels like {f}°" if f is not None and abs(f - t) >= 3 else "")
+        title_es = f"{WX_EMOJI.get(icon, '')} {t}° {es_wx(o.get('text') or '')}".strip() + (f" · sensación térmica {f}°" if f is not None and abs(f - t) >= 3 else "")
+        es_dir = lambda d: compass16(d).replace("W", "O")
+        bits_es = [name]
+        if o.get("wind_mph") is not None:
+            bits_es.append("Calma" if o["wind_mph"] < 2 else f"Viento {es_dir(o['wind_dir']) + ' ' if o.get('wind_dir') is not None else ''}{o['wind_mph']} mph" + (f", ráfagas {o['gust_mph']}" if o.get("gust_mph") else ""))
+        if o.get("rh") is not None:
+            bits_es.append(f"Humedad {o['rh']}%")
+        if o.get("dewpoint_f") is not None:
+            bits_es.append(f"Punto de rocío {o['dewpoint_f']}°")
         bits = [name]
         if o.get("wind_mph") is not None:
             bits.append("Calm" if o["wind_mph"] < 2 else f"Wind {compass16(o['wind_dir']) + ' ' if o.get('wind_dir') is not None else ''}{o['wind_mph']} mph" + (f", gusts {o['gust_mph']}" if o.get("gust_mph") else ""))
@@ -397,7 +491,7 @@ def do_banner(box, vapid, st) -> bool:
             bits.append(f"Humidity {o['rh']}%")
         if o.get("dewpoint_f") is not None:
             bits.append(f"Dew pt {o['dewpoint_f']}°")
-        send(box, vapid, "banner", title, " · ".join(bits), tag="conditions", ttl=3600, urgency="low",
+        send(box, vapid, "banner", {"en": title, "es": title_es}, {"en": " · ".join(bits), "es": " · ".join(bits_es)}, tag="conditions", ttl=3600, urgency="low",
              who=lambda s, pri=pri: (s.get("pri") or "olathe") == pri,
              extra={"silent": True, "ts": int(when.timestamp() * 1000)})
     return False
@@ -435,7 +529,8 @@ def main(argv=None) -> int:
             elif m == "banner":
                 do_banner(box, vapid, st)
             elif m == "test":
-                send(box, vapid, "test", "✅ Timberwolf Wx alerts are working", "You'll get the alerts you picked on this device.", tag="test", ttl=600)
+                send(box, vapid, "test", {"en": "✅ Timberwolf Wx alerts are working", "es": "✅ Las alertas de Timberwolf Wx funcionan"},
+                     {"en": "You'll get the alerts you picked on this device.", "es": "Recibirás en este dispositivo las alertas que elegiste."}, tag="test", ttl=600)
         except Exception as e:
             log.exception("%s failed: %s", m, e)
     if changed:

@@ -95,7 +95,8 @@ export default {
         const places = [...new Set((Array.isArray(b.places) ? b.places : ['kc']).map(String).filter(p => PLACE_RE.test(p)))].slice(0, 6);
         const pri = typeof b.pri === 'string' && (/^(olathe|gardner)$/.test(b.pri) || (b.pri !== 'kc' && PLACE_RE.test(b.pri))) ? b.pri : 'olathe';   // banner location
         const ico = b.ico === 'black' ? 'black' : 'white';                                              // which orange wolf icon
-        const meta = {s: {endpoint: s.endpoint, keys: {p256dh: k.p256dh, auth: k.auth}}, t: topics, p: places, pri, ico, at: Date.now()};
+        const lg = b.lang === 'es' ? 'es' : 'en';                                                         // notification language
+        const meta = {s: {endpoint: s.endpoint, keys: {p256dh: k.p256dh, auth: k.auth}}, t: topics, p: places, pri, ico, lg, at: Date.now()};
         if (JSON.stringify(meta).length > 1000) return json({error: 'too long'}, 400);
         const key = await keyFor(s.endpoint);
         if (!topics.length) { await env.SUBS.delete(key); return json({ok: true, removed: true}); }

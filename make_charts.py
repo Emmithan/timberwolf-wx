@@ -698,9 +698,9 @@ window.twSettings = (() => {
   document.getElementById('setBtn').onclick = () => open(); document.getElementById('setX').onclick = close; document.getElementById('setBack').onclick = close;
   // Display: theme, text size, language (labels in the language you're reading)
   const es = window.TW_LANG === 'es', L = es ? {theme: 'Tema', dark: '🌙 Oscuro', light: '☀️ Claro', auto: '🔄 Automático', autoNote: 'Automático sigue la configuración de tu teléfono.',
-      text: 'Tamaño del texto', n: 'Normal', l: 'Grande', xl: 'Muy grande', lang: 'Idioma', beta: 'Español (beta): las secciones principales están traducidas; las secciones técnicas y las alertas del teléfono siguen en inglés por ahora.'}
+      text: 'Tamaño del texto', n: 'Normal', l: 'Grande', xl: 'Muy grande', lang: 'Idioma', beta: 'Español (beta): las secciones principales y las alertas del teléfono están en español; algunas secciones técnicas siguen en inglés.'}
     : {theme: 'Theme', dark: '🌙 Dark', light: '☀️ Light', auto: '🔄 Automatic', autoNote: 'Automatic follows your phone\'s light/dark setting.', text: 'Text size', n: 'Normal', l: 'Large', xl: 'Extra large', lang: 'Language',
-      beta: 'Español (beta): main sections are translated; technical sections and phone alerts stay in English for now.'};
+      beta: 'Español (beta): main sections and phone alerts switch to Spanish; some technical sections stay in English.'};
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const seg = (key, cur, opts) => `<div class="seg" data-k="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const ds = document.getElementById('dispSet');
@@ -3202,10 +3202,11 @@ const alertUnits = t => !isF || !t ? t : t
         try { m('Working…'); if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') { m(''); return draw(); }
           if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(PUSHCFG.public_key)});
           const pl = pushPlaces(), pri = box.querySelector('[data-pri]').value || 'olathe', ico = (box.querySelector('[data-ico]:checked') || {}).dataset?.ico || 'white';
-          await post('/subscribe', {sub: sub.toJSON(), topics: t, places: pl, pri, ico}); saved = {topics: t, on: true, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico}; LS('tw_push', saved);
+          const lang = window.TW_LANG === 'es' ? 'es' : 'en';
+          await post('/subscribe', {sub: sub.toJSON(), topics: t, places: pl, pri, ico, lang}); saved = {topics: t, on: true, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang}; LS('tw_push', saved);
           msg = '✅ Saved.'; chosen.splice(0, chosen.length, ...t); draw(); window.dispatchEvent(new Event('tw-push-changed')); }
         catch (e) { m(`Couldn't turn on alerts (${esc(e.message)}). Try again in a minute.`); } };
-      const tb = box.querySelector('[data-test]'); if (tb) tb.onclick = () => { reg.showNotification('✅ Timberwolf Wx test alert', {body: 'This is what an alert looks like on this device.', icon: `icons/wolf-orange-${(box.querySelector('[data-ico]:checked') || {}).dataset?.ico || pushIco()}.png`, badge: 'icons/badge-96.png', tag: 'test'}); m('Sent: check your notifications.'); };
+      const tb = box.querySelector('[data-test]'); if (tb) tb.onclick = () => { reg.showNotification(window.TW_LANG === 'es' ? '✅ Alerta de prueba de Timberwolf Wx' : '✅ Timberwolf Wx test alert', {body: window.TW_LANG === 'es' ? 'Así se ve una alerta en este dispositivo.' : 'This is what an alert looks like on this device.', icon: `icons/wolf-orange-${(box.querySelector('[data-ico]:checked') || {}).dataset?.ico || pushIco()}.png`, badge: 'icons/badge-96.png', tag: 'test'}); m('Sent: check your notifications.'); };
       const ps = box.querySelector('[data-pri]'); if (ps) ps.onchange = () => { if (on) m('Tap Save to switch the banner location.'); };
       box.querySelectorAll('[data-ico]').forEach(r => r.onchange = () => { box.querySelectorAll('[data-ico]').forEach(x => x.parentElement.style.borderColor = x.checked ? '#ffb347' : 'var(--line)'); if (on) m('Tap Save to use this icon.'); });
       const ob = box.querySelector('[data-off]'); if (ob) ob.onclick = async () => { try { const ep = sub.endpoint; await sub.unsubscribe(); sub = null; LS('tw_push', {topics: chosen, on: false}); await post('/unsubscribe', {endpoint: ep}).catch(() => { }); msg = 'Alerts are off.'; draw(); window.dispatchEvent(new Event('tw-push-changed')); } catch (e) { m(esc(e.message)); } };
@@ -3214,8 +3215,9 @@ const alertUnits = t => !isF || !t ? t : t
     // keep the mailbox in sync if the browser renewed this device's push address
     // keep the mailbox in sync: the browser may renew this device's push address, and saved cities change
     const resync = async () => { const s2 = LS('tw_push') || {}; sub = await reg.pushManager.getSubscription(); if (!sub || !s2.on || Notification.permission !== 'granted') return;
-      const pl = pushPlaces(), pri = pushPri(), ico = pushIco(); if (s2.ep === sub.endpoint && s2.pl === pl.join(';') && (s2.pri || 'olathe') === pri && s2.icoSent === ico) return;
-      await post('/subscribe', {sub: sub.toJSON(), topics: s2.topics || chosen, places: pl, pri, ico}); LS('tw_push', {...s2, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico}); };
+      const pl = pushPlaces(), pri = pushPri(), ico = pushIco(), lang = window.TW_LANG === 'es' ? 'es' : 'en';     // alerts follow the site's language
+      if (s2.ep === sub.endpoint && s2.pl === pl.join(';') && (s2.pri || 'olathe') === pri && s2.icoSent === ico && (s2.lg || 'en') === lang) return;
+      await post('/subscribe', {sub: sub.toJSON(), topics: s2.topics || chosen, places: pl, pri, ico, lang}); LS('tw_push', {...s2, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang}); };
     window.twPushResync = () => resync().then(() => { if (box.isConnected) draw(); window.dispatchEvent(new Event('tw-push-changed')); }).catch(() => { });
     resync().catch(() => { });
   }
