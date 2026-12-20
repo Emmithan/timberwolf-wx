@@ -3762,13 +3762,15 @@ const alertUnits = t => !isF || !t ? t : t
     if (LIVE.on.radar && !LIVE.g.radar) LIVE.g.radar = L.tileLayer(lvRadarUrl(), {pane: 'lvRadar', opacity: 0.72, maxNativeZoom: 10, maxZoom: 12}).addTo(map);
     if (!LIVE.on.radar && LIVE.g.radar) { LIVE.g.radar.remove(); delete LIVE.g.radar; }
     if (LIVE.on.sat && !LIVE.g.sat) { LIVE.satKind = lvSatKind();
-      LIVE.g.sat = L.tileLayer.wms('https://geo.weather.gc.ca/geomet', {layers: LIVE.satKind === 'visible' ? 'GOES-East_1km_DayVis' : 'GOES-East_2km_NightIR', format: 'image/png', transparent: true,
-        version: '1.3.0', pane: 'lvSat', opacity: 0.85, tileSize: 512, zoomOffset: -1, _: Math.floor(Date.now() / 600e3)}).addTo(map); LIVE.satT = Date.now(); }
+      const t = new Date(Math.floor((Date.now() - 40 * 60e3) / 600e3) * 600e3).toISOString().slice(0, 19) + 'Z', vis = LIVE.satKind === 'visible';
+      LIVE.g.sat = L.tileLayer(vis ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band2_Red_Visible_1km/default/${t}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`
+        : `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${t}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`,
+        {pane: 'lvSat', opacity: 0.8, maxNativeZoom: vis ? 7 : 6, maxZoom: 12}).addTo(map); LIVE.satT = Date.now(); }
     const sp = $('lvSatPick'); if (sp) sp.style.display = LIVE.on.sat ? '' : 'none';
     if (!LIVE.on.sat && LIVE.g.sat) { LIVE.g.sat.remove(); delete LIVE.g.sat; }
     if (LIVE.on.obs && !LIVE.g.obs) { LIVE.g.obs = new (L.GridLayer.extend({createTile(c) { const t = document.createElement('canvas'); t.width = t.height = 256; lvDrawObs(t, c); return t; }}))({pane: 'lvObs'}).addTo(map); lvObsLoad(); }
     if (!LIVE.on.obs && LIVE.g.obs) { LIVE.g.obs.remove(); delete LIVE.g.obs; }
-    const note = $('lvSatNote'); if (note) note.textContent = LIVE.on.sat ? ` · Satellite: GOES-East ${LIVE.satKind} (Environment Canada GeoMet), newest image, updated every 10 minutes.` : '';
+    const note = $('lvSatNote'); if (note) note.textContent = LIVE.on.sat ? ` · Satellite: GOES-East ${LIVE.satKind} (NASA GIBS), about 30–40 minutes behind.` : '';
   }
   // ---- GPS ----
   function lvGpsDraw() {

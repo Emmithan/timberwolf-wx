@@ -1,6 +1,11 @@
 {
- "version": 21,
+ "version": 22,
  "notes": [
+  {
+   "v": 22,
+   "date": "2026-12-20",
+   "msg": "Satellite back to GIBS"
+  },
   {
    "v": 21,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 3,
    "date": "2026-12-17",
    "msg": "Storm history"
-  },
-  {
-   "v": 2,
-   "date": "2026-12-17",
-   "msg": "Storm outlook for the next 3 days"
   }
  ]
 }
