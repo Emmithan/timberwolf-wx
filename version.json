@@ -1,6 +1,11 @@
 {
- "version": 20,
+ "version": 21,
  "notes": [
+  {
+   "v": 21,
+   "date": "2026-12-20",
+   "msg": "Fix satellite and obs"
+  },
   {
    "v": 20,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 2,
    "date": "2026-12-17",
    "msg": "Storm outlook for the next 3 days"
-  },
-  {
-   "v": 1,
-   "date": "2026-12-16",
-   "msg": "Installable app, offline mode, share cards"
   }
  ]
 }

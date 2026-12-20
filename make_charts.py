@@ -3596,7 +3596,7 @@ const alertUnits = t => !isF || !t ? t : t
   // Everything here loads straight from the source in the browser while the Chase tab is open:
   // NWS alerts (api.weather.gov), SPC watches / mesoscale discussions / storm reports / station obs (Iowa Environmental
   // Mesonet API), NEXRAD mosaic tiles (IEM), GOES-East imagery (NASA GIBS).
-  const LIVE = {map: null, on: {radar: true, warn: true, watch: true, md: true, lsr: true, sat: false, obs: false}, lsrHours: 3, gps: null, watchId: null,
+  const LIVE = {satPick: 'auto', obsSel: {}, map: null, on: {radar: true, warn: true, watch: true, md: true, lsr: true, sat: false, obs: false}, lsrHours: 3, gps: null, watchId: null,
     follow: false, g: {}, data: {}, last: {}, timer: null, started: false, obs: {}, obsT: {}, logLayer: null, wake: null};
   const LV_SPEED = 45;     // chaser speed (mph, straight line) for intercept estimates
   const IEM_API = 'https://mesonet.agron.iastate.edu/api/1/';
@@ -3717,33 +3717,39 @@ const alertUnits = t => !isF || !t ? t : t
   // ---- tile layers: radar, satellite, surface obs ----
   const lvRadarUrl = () => `${IEM_TMS}nexrad-n0q-900913/{z}/{x}/{y}.png?_=${Math.floor(Date.now() / 300e3)}`;
   const lvSunUp = (lat, lon) => { const d = new Date(), n = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, R = Math.PI / 180, dec = -23.44 * Math.cos(2 * Math.PI / 365 * (n + 10)) * R;
-    const ha = ((d.getUTCHours() + d.getUTCMinutes() / 60 - 12) * 15 + lon) * R; return Math.asin(Math.sin(lat * R) * Math.sin(dec) + Math.cos(lat * R) * Math.cos(dec) * Math.cos(ha)) / R > 3; };
-  const lvSatUrl = () => { const c = LIVE.map.getCenter(), vis = lvSunUp(c.lat, c.lng), t = new Date(Math.floor((Date.now() - 40 * 60e3) / 600e3) * 600e3).toISOString().slice(0, 19) + 'Z';
-    LIVE.satKind = vis ? 'visible' : 'infrared';
-    return vis ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band2_Red_Visible_1km/default/${t}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`
-      : `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${t}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`; };
+    const ha = ((d.getUTCHours() + d.getUTCMinutes() / 60 - 12) * 15 + lon) * R; return Math.asin(Math.sin(lat * R) * Math.sin(dec) + Math.cos(lat * R) * Math.cos(dec) * Math.cos(ha)) / R > 12; };
+  // visible only when the sun is well up over the whole view (otherwise half the map goes dark at sunset), else infrared
+  const lvSatKind = () => { if (LIVE.satPick !== 'auto') return LIVE.satPick; const b = LIVE.map.getBounds();
+    return [[b.getNorth(), b.getWest()], [b.getNorth(), b.getEast()], [b.getSouth(), b.getWest()], [b.getSouth(), b.getEast()]].every(([la, lo]) => lvSunUp(la, lo)) ? 'visible' : 'infrared'; };
   const LV_STATES = {TX: [25.8, -106.7, 36.6, -93.5], OK: [33.6, -103, 37, -94.4], KS: [37, -102.1, 40, -94.6], NE: [40, -104.1, 43, -95.3], SD: [42.5, -104.1, 45.9, -96.4], ND: [45.9, -104.1, 49, -96.5],
     MN: [43.5, -97.3, 49.4, -89.5], IA: [40.4, -96.7, 43.5, -90.1], MO: [36, -95.8, 40.6, -89.1], AR: [33, -94.7, 36.5, -89.6], LA: [28.9, -94.1, 33, -88.8], MS: [30.2, -91.7, 35, -88.1],
     AL: [30.2, -88.5, 35, -84.9], TN: [35, -90.3, 36.7, -81.6], KY: [36.5, -89.6, 39.2, -81.9], IL: [36.9, -91.6, 42.5, -87.0], IN: [37.8, -88.1, 41.8, -84.8], OH: [38.4, -84.9, 42, -80.5],
     MI: [41.7, -90.5, 48.3, -82.4], WI: [42.5, -92.9, 47.1, -86.8], CO: [37, -109.1, 41, -102], WY: [41, -111.1, 45, -104], MT: [44.4, -116.1, 49, -104], NM: [31.3, -109.1, 37, -103]};
   async function lvObsLoad() {
-    if (!LIVE.on.obs || !LIVE.map || LIVE.map.getZoom() < 5) return; const b = LIVE.map.getBounds();
+    lvObsNote(); if (!LIVE.on.obs || !LIVE.map || LIVE.map.getZoom() < 6) return; const b = LIVE.map.getBounds();
     const want = Object.entries(LV_STATES).filter(([, x]) => x[0] < b.getNorth() && x[2] > b.getSouth() && x[1] < b.getEast() && x[3] > b.getWest()).map(([s]) => s)
-      .filter(s => !LIVE.obsT[s] || Date.now() - LIVE.obsT[s] > 10 * 60e3).slice(0, 8);
+      .filter(s => !LIVE.obsT[s] || Date.now() - LIVE.obsT[s] > 10 * 60e3);
     if (!want.length) return;
     await Promise.all(want.map(async s => { LIVE.obsT[s] = Date.now();
       try { const j = await lvJson(`${IEM_API}currents.geojson?networkclass=ASOS&state=${s}&minutes=90`, 30000);
         LIVE.obs[s] = (j.features || []).map(f => { const p = f.properties; return {id: p.station, la: p.lat ?? f.geometry.coordinates[1], lo: p.lon ?? f.geometry.coordinates[0],
           t: p.tmpf, d: p.dwpf, k: p.sknt, r: p.drct, g: p.gust}; }).filter(o => o.t != null); } catch (e) { LIVE.obsT[s] = Date.now() - 8 * 60e3; } }));
-    if (LIVE.g.obs) LIVE.g.obs.redraw();
+    LIVE.obsSel = {}; if (LIVE.g.obs) LIVE.g.obs.redraw();
   }
+  const lvObsNote = () => { const n = $('lvObsNote'); if (n) n.textContent = LIVE.on.obs && LIVE.map && LIVE.map.getZoom() < 6 ? ' · Zoom in to see surface obs.' : ''; };
+  // one plot per ~70 px across the whole map, so neighbors never overlap (works across tile edges)
+  const lvObsPick = z => { if (LIVE.obsSel[z]) return LIVE.obsSel[z];
+    const n = 256 * Math.pow(2, z), gap = z >= 9 ? 52 : z >= 8 ? 62 : 74, grid = new Map(), keep = [];
+    Object.values(LIVE.obs).flat().forEach(o => { const px = (o.lo + 180) / 360 * n, py = (1 - Math.log(Math.tan(Math.PI / 4 + o.la * Math.PI / 360)) / Math.PI) / 2 * n;
+      const cx = Math.floor(px / gap), cy = Math.floor(py / gap);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${cx + i},${cy + j}`) || []) if (Math.abs(q.px - px) < gap && Math.abs(q.py - py) < gap * 0.8) return;
+      const r = {o, px, py}; keep.push(r); const k = `${cx},${cy}`; (grid.get(k) || grid.set(k, []).get(k)).push(r); });
+    return (LIVE.obsSel[z] = keep); };
   function lvDrawObs(cv, c) {
-    const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); if (!LIVE.on.obs) return;
-    const n = 256 * Math.pow(2, c.z), cell = c.z >= 8 ? 56 : 72, used = new Set(), light = document.documentElement.classList.contains('light');
-    const all = Object.values(LIVE.obs).flat();
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); if (!LIVE.on.obs || c.z < 6) return;
+    const light = document.documentElement.classList.contains('light');
     g.font = 'bold 12px system-ui'; g.lineJoin = 'round';
-    all.forEach(o => { const px = (o.lo + 180) / 360 * n, py = (1 - Math.log(Math.tan(Math.PI / 4 + o.la * Math.PI / 360)) / Math.PI) / 2 * n;
-      const key = `${Math.floor(px / cell)},${Math.floor(py / cell)}`; if (used.has(key)) return; used.add(key);
+    lvObsPick(c.z).forEach(({o, px, py}) => {
       const x = px - c.x * 256, y = py - c.y * 256; if (x < -40 || x > 296 || y < -40 || y > 296) return;
       const txt = (s, xx, yy, col) => { g.strokeStyle = light ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.85)'; g.lineWidth = 3; g.strokeText(s, xx, yy); g.fillStyle = col; g.fillText(s, xx, yy); };
       g.textAlign = 'right'; txt(Math.round(o.t), x - 4, y - 3, light ? '#c92a2a' : '#ff8787'); if (o.d != null) txt(Math.round(o.d), x - 4, y + 12, light ? '#2b8a3e' : '#69db7c');
@@ -3755,11 +3761,14 @@ const alertUnits = t => !isF || !t ? t : t
     const map = LIVE.map;
     if (LIVE.on.radar && !LIVE.g.radar) LIVE.g.radar = L.tileLayer(lvRadarUrl(), {pane: 'lvRadar', opacity: 0.72, maxNativeZoom: 10, maxZoom: 12}).addTo(map);
     if (!LIVE.on.radar && LIVE.g.radar) { LIVE.g.radar.remove(); delete LIVE.g.radar; }
-    if (LIVE.on.sat && !LIVE.g.sat) { LIVE.g.sat = L.tileLayer(lvSatUrl(), {pane: 'lvSat', opacity: 0.8, maxNativeZoom: LIVE.satKind === 'visible' ? 7 : 6, maxZoom: 12}).addTo(map); LIVE.satT = Date.now(); }
+    if (LIVE.on.sat && !LIVE.g.sat) { LIVE.satKind = lvSatKind();
+      LIVE.g.sat = L.tileLayer.wms('https://geo.weather.gc.ca/geomet', {layers: LIVE.satKind === 'visible' ? 'GOES-East_1km_DayVis' : 'GOES-East_2km_NightIR', format: 'image/png', transparent: true,
+        version: '1.3.0', pane: 'lvSat', opacity: 0.85, tileSize: 512, zoomOffset: -1, _: Math.floor(Date.now() / 600e3)}).addTo(map); LIVE.satT = Date.now(); }
+    const sp = $('lvSatPick'); if (sp) sp.style.display = LIVE.on.sat ? '' : 'none';
     if (!LIVE.on.sat && LIVE.g.sat) { LIVE.g.sat.remove(); delete LIVE.g.sat; }
     if (LIVE.on.obs && !LIVE.g.obs) { LIVE.g.obs = new (L.GridLayer.extend({createTile(c) { const t = document.createElement('canvas'); t.width = t.height = 256; lvDrawObs(t, c); return t; }}))({pane: 'lvObs'}).addTo(map); lvObsLoad(); }
     if (!LIVE.on.obs && LIVE.g.obs) { LIVE.g.obs.remove(); delete LIVE.g.obs; }
-    const note = $('lvSatNote'); if (note) note.textContent = LIVE.on.sat ? `Satellite: GOES-East ${LIVE.satKind} (NASA GIBS), about 30–40 minutes behind.` : '';
+    const note = $('lvSatNote'); if (note) note.textContent = LIVE.on.sat ? ` · Satellite: GOES-East ${LIVE.satKind} (Environment Canada GeoMet), newest image, updated every 10 minutes.` : '';
   }
   // ---- GPS ----
   function lvGpsDraw() {
@@ -3859,12 +3868,13 @@ const alertUnits = t => !isF || !t ? t : t
     const box = $('chLive'), L_ON = [['radar', '📡 Radar'], ['warn', '⚠️ Warnings'], ['watch', '🔶 Watches'], ['md', '💬 Discussions'], ['lsr', '📍 Reports'], ['sat', '🛰️ Satellite'], ['obs', '🌡️ Surface obs']];
     box.innerHTML = `<div class="simbar" id="lvLayers" style="flex-wrap:wrap">${L_ON.map(([k, t]) => `<button class="btn${LIVE.on[k] ? ' on' : ''}" data-l="${k}">${t}</button>`).join('')}</div>
       <div class="simbar" style="flex-wrap:wrap"><button class="btn" id="lvGps">📍 Track me</button><button class="btn" id="lvFollow" style="display:none">🎯 Follow</button>
+        <select id="lvSatPick" style="display:none" title="Satellite picture"><option value="auto">🛰️ Auto (visible by day)</option><option value="visible">🛰️ Visible</option><option value="infrared">🛰️ Infrared</option></select>
         <select id="lvHrs" title="Storm reports from the last…">${[1, 3, 6, 12, 24].map(h => `<option value="${h}"${h === LIVE.lsrHours ? ' selected' : ''}>Reports: last ${h} h</option>`).join('')}</select>
         <span class="muted" id="lvUpd" style="font-size:13px">Loading…</span></div>
       <div id="lvMap" style="height:min(600px,66vh);border-radius:10px;border:1px solid var(--line)"></div>
       <div class="muted" style="font-size:12px;margin-top:6px;line-height:1.6">Warnings: <b style="color:#e03131">tornado</b> · <b style="color:#f59f00">severe t-storm</b> · <b style="color:#2f9e44">flash flood</b> (dotted line = where the storm heads in the next hour) ·
         Watches: dashed <b style="color:#ff6b6b">red</b> = tornado, <b style="color:#ffd43b">yellow</b> = severe · <b style="color:#4dabf7">blue</b> = SPC discussion · Reports: <b style="color:#e03131">●</b> tornado <b style="color:#ff922b">●</b> funnel <b style="color:#40c057">●</b> hail <b style="color:#339af0">●</b> wind (white ring = last 30 min)
-        <span id="lvSatNote"></span><br>Obs: <b style="color:#ff8787">temperature</b> over <b style="color:#69db7c">dew point</b> (°F) with wind barbs (kt). Refreshes every 2 minutes while this tab is open.</div>
+        <span id="lvSatNote"></span><span id="lvObsNote" style="color:#ffb347"></span><br>Obs: <b style="color:#ff8787">temperature</b> over <b style="color:#69db7c">dew point</b> (°F) with wind barbs (kt). Refreshes every 2 minutes while this tab is open.</div>
       <div id="lvNear"></div><div id="lvSpc" style="margin-top:10px"></div>`;
     const map = LIVE.map = L.map('lvMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 12});
     map.fitBounds([[31.5, -103.5], [46, -87]]);
@@ -3874,10 +3884,12 @@ const alertUnits = t => !isF || !t ? t : t
     L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
     LIVE.cv = L.canvas({pane: 'lvLsr', padding: 0.3});
     map.on('dragstart', () => { if (LIVE.follow) { LIVE.follow = false; lvBtns(); } });
-    map.on('moveend', () => { if (LIVE.on.obs) lvObsLoad(); });
+    map.on('moveend', () => { if (LIVE.on.obs) lvObsLoad(); else lvObsNote(); });
     $('lvLayers').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const k = b.dataset.l; LIVE.on[k] = !LIVE.on[k]; b.classList.toggle('on', LIVE.on[k]); lvLayers(); lvRefresh(); });
     $('lvGps').onclick = () => { if (LIVE.watchId != null) { if (logGet().active) { alert('GPS stays on while a chase log is running. End the chase to stop tracking.'); return; } lvGpsStop(); } else lvGpsStart(); };
     $('lvFollow').onclick = () => { LIVE.follow = !LIVE.follow; lvBtns(); if (LIVE.follow) lvGpsDraw(); };
+    $('lvSatPick').onchange = e => { LIVE.satPick = e.target.value; if (LIVE.g.sat) { LIVE.g.sat.remove(); delete LIVE.g.sat; } lvLayers(); };
+    map.on('moveend', () => { if (LIVE.g.sat && LIVE.satPick === 'auto' && lvSatKind() !== LIVE.satKind) { LIVE.g.sat.remove(); delete LIVE.g.sat; lvLayers(); } });
     $('lvHrs').onchange = e => { LIVE.lsrHours = +e.target.value; LIVE.last.lsr = 0; lvRefresh(); };
     lvLayers(); lvRefresh(true); lvLogUi(); lvLogDraw();
     if (logGet().active) { lvGpsStart(); lvWake(true); }
