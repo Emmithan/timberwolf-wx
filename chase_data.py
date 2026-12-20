@@ -58,6 +58,7 @@ RAW = {
     "t700": ":TMP:700 mb:", "t500": ":TMP:500 mb:", "z700": ":HGT:700 mb:", "z500": ":HGT:500 mb:",
     "td850": ":DPT:850 mb:", "u850": ":UGRD:850 mb:", "v850": ":VGRD:850 mb:",
     "u500": ":UGRD:500 mb:", "v500": ":VGRD:500 mb:",
+    "land": ":LAND:surface:",                 # 1 = land, 0 = water (targets must be on land)
 }
 MAXED = {"uh", "refc"}                       # keep the strongest value nearby rather than averaging
 WINDS = [("us1", "vs1"), ("us6", "vs6"), ("ustm", "vstm"), ("u10", "v10"), ("u850", "v850"), ("u500", "v500")]
@@ -231,7 +232,7 @@ def derive(g: dict) -> dict:
     """Chaser fields from the sampled HRRR fields (SI units in, display units out)."""
     o = {}
     f = lambda k: g.get(k)
-    for k in ("sbcape", "mlcape", "mucape", "sbcin", "mlcin", "srh1", "srh3", "refc", "uh"):
+    for k in ("sbcape", "mlcape", "mucape", "sbcin", "mlcin", "srh1", "srh3", "refc", "uh", "land"):
         if f(k) is not None:
             o[k] = f(k)
     if f("t2") is not None:
@@ -300,6 +301,18 @@ def near_town(lat, lon, towns):
     return {"text": f"{round(d)} mi {pt} of {name}, {st}", "town": f"{name}, {st}", "mi": round(d), "dir": pt}
 
 
+def chaseable(towns) -> np.ndarray:
+    """Grid points within ~50 miles of a US town (keeps targets out of the Gulf, Mexico and Canada)."""
+    TLAT, TLON = target_grid()
+    if not towns:
+        return np.ones((NY, NX), bool)
+    from scipy.spatial import cKDTree
+    cx = math.cos(math.radians(38))
+    tree = cKDTree([(t[2], t[3] * cx) for t in towns])
+    d, _ = tree.query(np.column_stack([TLAT.ravel(), TLON.ravel() * cx]))
+    return (d * 69.05 <= 50).reshape(NY, NX)
+
+
 def central_hour(valid: datetime) -> int:
     try:
         from zoneinfo import ZoneInfo
@@ -319,9 +332,12 @@ def find_targets(stack: dict, valids: list[datetime], towns, fxx: list[int]) -> 
     sm = lambda a: uniform_filter(np.nan_to_num(a, nan=0.0), size=(1, 5, 5))
     stp, scp = sm(stack["stp"][win]), sm(stack["scp"][win])
     TLAT, TLON = target_grid()
+    ok = chaseable(towns)                                            # on land, in the US
+    if "land" in stack:
+        ok &= np.nan_to_num(np.nanmean(stack["land"], axis=0), nan=0) >= 0.6
     picks = []
     for kind, field, thresh in (("tornado", stp, 1.0), ("supercell", scp, 3.0)):
-        best = field.max(axis=0)
+        best = np.where(ok, field.max(axis=0), 0)
         peaks = (best == maximum_filter(best, size=17)) & (best >= thresh)
         cand = sorted(zip(best[peaks], *np.nonzero(peaks)), reverse=True)
         for val, j, i in cand:

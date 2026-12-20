@@ -1,6 +1,11 @@
 {
- "version": 18,
+ "version": 19,
  "notes": [
+  {
+   "v": 19,
+   "date": "2026-12-20",
+   "msg": "Targets on land only"
+  },
   {
    "v": 18,
    "date": "2026-12-20",
