@@ -16,6 +16,9 @@ window.TW_ES = (() => {
     'simulation: the next 24 hours, model by model': 'Simulación: próximas 24 horas, modelo por modelo', 'model scoreboard (average miss; lower is better)': 'Marcador de modelos (error promedio; menos es mejor)',
     'why timberwolf wx?': '¿Por qué Timberwolf Wx?', 'location': 'Ubicación', 'add a location': 'Agregar una ubicación', 'all soundings': 'Todos los sondeos',
     'five models, graded against real weather balloons and airport observations.': 'Cinco modelos, calificados contra globos meteorológicos y observaciones de aeropuertos reales.',
+    '🏠 weather': '🏠 Tiempo', '🌪️ chase': '🌪️ Caza', '🔬 research': '🔬 Investigación', '🎯 target finder': '🎯 Buscador de objetivos',
+    '🗺️ chase maps (hrrr)': '🗺️ Mapas de caza (HRRR)', '📈 forecast sounding': '📈 Sondeo pronosticado', 'use my location': 'Usar mi ubicación',
+    'show on map': 'Ver en el mapa', 'sounding here': 'Sondeo aquí', 'directions': 'Cómo llegar', 'sounding': 'Sondeo',
     // --- settings, menu, buttons
     'settings': 'Configuración', 'settings (alerts, units)': 'Configuración (alertas, unidades)', 'jump to': 'Ir a', 'back to top': 'Volver arriba', 'locations': 'Ubicaciones',
     'saved on this device only.': 'Se guarda solo en este dispositivo.', 'temperature units': 'Unidades de temperatura', 'display': 'Pantalla', 'theme': 'Tema', 'automatic': 'Automático', 'text size': 'Tamaño del texto', 'language': 'Idioma', 'normal': 'Normal', 'large': 'Grande', 'extra large': 'Muy grande',

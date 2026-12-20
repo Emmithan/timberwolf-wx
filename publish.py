@@ -42,6 +42,8 @@ def assemble(dest: Path, days: int) -> int:
         shutil.copytree(DATA / "icons", dest / "icons")
     if (DATA / "storms").exists():                                   # storm history tiles
         shutil.copytree(DATA / "storms", dest / "storms")
+    if (DATA / "chase").exists():                                    # Chase tab: HRRR parameter maps
+        shutil.copytree(DATA / "chase", dest / "chase")
     if (DATA / "sim").exists():
         shutil.copytree(DATA / "sim", dest / "sim", ignore=shutil.ignore_patterns(".*"))
     for name in ("manifest.webmanifest", "version.json", "sw.js", "spc_outlook.json", "sky_data.json"):     # installable app files

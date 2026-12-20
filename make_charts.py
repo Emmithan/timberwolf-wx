@@ -400,7 +400,20 @@ body.setOpen #settings,body.setOpen #setBack{display:block}
 #settings .mhead button{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
 #settings .msec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#ffb347;margin:18px 0 8px;font-weight:700}
 #menuList a.mset{background:#263445;font-weight:700;margin-bottom:6px}
-@media(max-width:700px){#menuBtn{top:10px;right:10px;width:42px;height:42px}#setBtn{top:10px;right:60px;width:42px;height:42px}header{padding-right:108px}}
+#tabs{position:sticky;top:var(--tabtop,0px);z-index:1500;display:flex;gap:8px;padding:10px 140px 10px 28px;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs button{flex:0 1 auto;padding:9px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 15px system-ui,Segoe UI,sans-serif;cursor:pointer;white-space:nowrap}
+#tabs button:hover{border-color:#8ea0b4}#tabs button.on{background:#ff9f1c;border-color:#ff9f1c;color:#16110a}
+body:not(.tC) #chaseMain{display:none}body.tC #twMain,body.tC details.why{display:none!important}
+body.tR #twMain section.card:not([data-tab]),body.tR #alertBox{display:none!important}
+body:not(.tR) #twMain [data-tab="research"]{display:none!important}
+#menuList .mtabs{display:flex;gap:6px;margin-bottom:10px}#menuList .mtabs a{flex:1;text-align:center;border:1px solid var(--line);padding:8px 4px;font-size:14px}
+#menuList .mtabs a.on{background:#ff9f1c;border-color:#ff9f1c;color:#16110a}
+.chpop .leaflet-popup-content-wrapper,.chpop .leaflet-popup-tip{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.chpop .leaflet-popup-content{margin:10px 12px}.chpop td{padding:1px 4px}
+.tag.hot{background:#5c1f24;color:#ffc9c9}html.light .tag.hot{background:#ffe3e3;color:#a61e1e}
+@media(max-width:700px){#menuBtn{top:10px;right:10px;width:42px;height:42px}#setBtn{top:10px;right:60px;width:42px;height:42px}header{padding-right:108px}
+  #tabs{padding:8px 108px 8px 10px;gap:5px}#tabs button{padding:8px 6px;font-size:14px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:480px){#tabs .ti{display:none}}
 @media(max-width:700px){[data-cf]{grid-template-columns:1fr !important;gap:6px !important}}
 /* light mode */
 html.light{--bg:#f3f5f8;--card:#ffffff;--line:#d7dde4;--text:#16212c;--muted:#566779;color-scheme:light}
@@ -484,6 +497,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
     <button class="btn" id="installBtn" style="display:none;padding:5px 12px">📲 Install app</button>
     <span class="seg" data-units title="Temperature units for balloon and upper-air numbers"><button data-u="F">°F</button><button data-u="C">°C</button></span></div>
 </header>
+<nav id="tabs" role="tablist" aria-label="Sections" data-noes><button role="tab" data-t="weather"><span class="ti">🏠</span> <span class="tl">Weather</span></button><button role="tab" data-t="chase"><span class="ti">🌪️</span> <span class="tl">Chase</span></button><button role="tab" data-t="research"><span class="ti">🔬</span> <span class="tl">Research</span></button></nav>
 <details class="why">
   <summary>Why Timberwolf Wx?</summary>
   <p>Most weather apps show one computer model's guess. Timberwolf Wx runs <b>five models side by side</b>
@@ -491,8 +505,8 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
   the <b>Topeka weather balloon</b> launched twice a day, and <b>hourly reports from the Olathe and New Century airports</b>.
   So you can see which forecast has actually been getting it right lately, and how much to trust today's.</p>
 </details>
-<main>
-<section class="card c12" id="locBar" style="padding:12px 16px">
+<main id="twMain">
+<section class="card c12" id="locBar" data-tab="both" style="padding:12px 16px">
   <div class="simbar" style="margin-bottom:0"><span class="muted">📍 Location</span> <span id="locChips"></span>
     <button class="btn" id="locAdd">＋ Add a location</button></div>
   <div id="locPanel" style="display:none;margin-top:10px">
@@ -504,6 +518,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
   </div>
 </section>
 <section class="c12" id="userArea" style="display:none"></section>
+<section data-tab="research" class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🔬 <b style="color:var(--text)">Research</b>: the technical side of Timberwolf Wx. Model soundings and hodographs, how each model has been scoring, the model-by-model simulation, and storm history. Pick a location above to see it for that place.</div></section>
 
 <section class="c12" id="alertBox" style="display:none"></section>
 
@@ -553,11 +568,11 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 
 <section class="card c12"><h2>Snow season (Kansas City)</h2><div id="snKC"></div></section>
 
-<section class="card c12"><h2>Storm history (Olathe &amp; Gardner)</h2><div id="shKC"></div></section>
+<section data-tab="research" class="card c12"><h2>Storm history (Olathe &amp; Gardner)</h2><div id="shKC"></div></section>
 
-<section class="card c12"><h2>Model leaderboard (Olathe)</h2><div id="lbKC"></div></section>
+<section data-tab="research" class="card c12"><h2>Model leaderboard (Olathe)</h2><div id="lbKC"></div></section>
 
-<section class="card c12"><h2>Simulation: the next 24 hours, model by model</h2>
+<section data-tab="research" class="card c12"><h2>Simulation: the next 24 hours, model by model</h2>
 <div class="simbar"><span class="muted">Model</span> <span id="simModels"></span></div>
 <div class="simbar"><span class="muted">Map</span> <span id="simLayers"></span></div>
 <div class="simbar"><button class="btn" id="simPlay" style="min-width:84px">▶ Play</button>
@@ -576,29 +591,29 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 
 <section class="card c12"><h2>Sky view: the next 48 hours over Gardner &amp; Olathe</h2><div id="sky2d"></div></section>
 
-<section class="card c12"><h2>Forecast vs. reality: the last 24 hours</h2><div id="skyReplay"></div></section>
+<section data-tab="research" class="card c12"><h2>Forecast vs. reality: the last 24 hours</h2><div id="skyReplay"></div></section>
 
-<section class="card c12"><h2>HRRR analysis at Olathe (last balloon time: <span id="sfcTime"></span>)</h2><div class="stats" id="stats"></div></section>
+<section data-tab="research" class="card c12"><h2>HRRR analysis at Olathe (last balloon time: <span id="sfcTime"></span>)</h2><div class="stats" id="stats"></div></section>
 
-<section class="card c7"><h2>Skew-T</h2>
+<section data-tab="research" class="card c7"><h2>Skew-T</h2>
 <select id="pick"></select> <select id="view"><option value="">HRRR detail</option><option value="models_">All models (24 h forecast)</option></select>
 <img class="skewt" id="skewt" alt="Skew-T chart">
 </section>
 
-<section class="card c5"><h2>How close was HRRR? (HRRR Topeka − balloon)</h2>
+<section data-tab="research" class="card c5"><h2>How close was HRRR? (HRRR Topeka − balloon)</h2>
 <div class="muted" style="margin-bottom:8px">Positive = HRRR too warm / too moist / too high. Averages over all saved soundings.</div>
 <table id="bias"></table>
 <div class="chart" style="margin-top:16px"><canvas id="errChart"></canvas></div>
 </section>
 
-<section class="card c12"><h2>HRRR accuracy by lead time (Topeka, vs. balloon)</h2>
+<section data-tab="research" class="card c12"><h2>HRRR accuracy by lead time (Topeka, vs. balloon)</h2>
 <div class="muted" style="margin-bottom:8px">Average size of the miss (|HRRR − balloon|) for forecasts made this many hours before launch. 0 h = analysis. Lower is better.</div>
 <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px">
 <div style="overflow-x:auto"><table id="lead"></table></div>
 <div class="chart"><canvas id="leadChart"></canvas></div></div>
 </section>
 
-<section class="card c12"><h2>HRRR surface forecasts vs. airport observations (KOJC Olathe, KIXD New Century)</h2>
+<section data-tab="research" class="card c12"><h2>HRRR surface forecasts vs. airport observations (KOJC Olathe, KIXD New Century)</h2>
 <div class="muted" style="margin-bottom:8px">Average miss by lead time. Gust is compared with the reported gust, or the steady wind when no gust was reported. Precip type = how often HRRR's type matched the airport's. QPF = forecast precip from run start vs. what the airport measured.</div>
 <div style="overflow-x:auto"><table id="sfcLead"></table></div>
 <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px">
@@ -606,7 +621,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 <div><div class="muted" style="margin-bottom:6px">Latest check (HRRR analysis vs. airport report)</div><div style="overflow-x:auto"><table id="sfcLatest"></table></div></div>
 </div></section>
 
-<section class="card c12"><h2>48-hour outlook for Olathe</h2>
+<section data-tab="research" class="card c12"><h2>48-hour outlook for Olathe</h2>
 <div class="muted" style="margin-bottom:8px">From the newest model runs, every 6 hours. Snow = 6-hour QPF × snow fraction (from the model's precip type, or the sounding's when the model shows none) × ratio (10:1 or Kuchera). Times are Central.</div>
 <div class="muted" style="margin-bottom:8px">Model: <select id="olModel"></select> <span id="olRun"></span></div>
 <div class="stats" id="olTotals" style="margin-bottom:14px"></div>
@@ -614,7 +629,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 <div style="overflow-x:auto;margin-top:14px"><table id="olTable"></table></div>
 </section>
 
-<section class="card c12"><h2>Model scoreboard (average miss; lower is better)</h2>
+<section data-tab="research" class="card c12"><h2>Model scoreboard (average miss; lower is better)</h2>
 <div class="muted" style="margin-bottom:8px">Upper air: each model at Topeka vs. the balloon. Surface: each model at KOJC/KIXD vs. the airport reports. Best model in each column is highlighted.</div>
 <div class="muted" style="margin-bottom:8px">Lead time: <select id="sbLead"></select></div>
 <div style="overflow-x:auto"><table id="board"></table></div>
@@ -622,22 +637,28 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 <div class="chart"><canvas id="sb850"></canvas></div><div class="chart"><canvas id="sbT2"></canvas></div></div>
 </section>
 
-<section class="card c12"><h2>Severe-weather parameters (Topeka)</h2>
+<section data-tab="research" class="card c12"><h2>Severe-weather parameters (Topeka)</h2>
 <div class="muted" style="margin-bottom:8px">Balloon vs. HRRR analysis and HRRR forecasts. Fixed-layer STP/SCP. Shading: yellow = worth watching, red = significant (rough SPC-style rules of thumb).</div>
 <div class="muted" style="margin-bottom:8px">Show: <select id="svSrc"><option value="observed">Balloon</option></select></div>
 <div style="overflow-x:auto"><table id="severe"></table></div>
 </section>
 
-<section class="card c12"><h2>Winter-weather diagnosis (Topeka sounding vs. what fell at KOJC)</h2>
+<section data-tab="research" class="card c12"><h2>Winter-weather diagnosis (Topeka sounding vs. what fell at KOJC)</h2>
 <div class="muted" style="margin-bottom:8px">Sounding precip type = Bourgouin energy method on the wet-bulb profile; it's the type the profile supports <i>if</i> precipitation falls. KOJC column = the Olathe airport's weather at that time. Kuchera ratio = snow-to-liquid ratio (10 = 10:1).</div>
 <div class="muted" style="margin-bottom:8px">Show: <select id="wxSrc"><option value="observed">Balloon</option></select></div>
 <div style="overflow-x:auto"><table id="winter"></table></div>
 </section>
 
-<section class="card c6"><h2>850 & 500 mb temperature</h2><div class="chart"><canvas id="upperChart"></canvas></div></section>
-<section class="card c6"><h2>Olathe surface (HRRR)</h2><div class="chart"><canvas id="sfcChart"></canvas></div></section>
+<section data-tab="research" class="card c6"><h2>850 & 500 mb temperature</h2><div class="chart"><canvas id="upperChart"></canvas></div></section>
+<section data-tab="research" class="card c6"><h2>Olathe surface (HRRR)</h2><div class="chart"><canvas id="sfcChart"></canvas></div></section>
 
-<section class="card c12"><h2>All soundings</h2><div style="overflow-x:auto"><table id="all"></table></div></section>
+<section data-tab="research" class="card c12"><h2>All soundings</h2><div style="overflow-x:auto"><table id="all"></table></div></section>
+</main>
+<main id="chaseMain">
+<section class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🌪️ <b style="color:var(--text)">Chase</b>: HRRR guidance for storm chasers across the Plains and Midwest, updated every hour. These are model guesses, not warnings: follow the National Weather Service and drive safely.</div></section>
+<section class="card c12"><h2>🎯 Target finder</h2><div id="chTarget"><div class="muted">Loading today's targets…</div></div></section>
+<section class="card c12"><h2>🗺️ Chase maps (HRRR)</h2><div id="chMaps"><div class="muted">Loading the HRRR maps…</div></div></section>
+<section class="card c12"><h2>📈 Forecast sounding</h2><div id="chSnd"><div class="muted">Tap anywhere on the chase map, or a target, to see the HRRR sounding there.</div></div></section>
 </main>
 <script>
 const SUMMARY = __SUMMARY__;
@@ -677,8 +698,12 @@ document.querySelectorAll('[data-units] button').forEach(b => {
     const hs = [...document.querySelectorAll('main section > h2:first-child')].filter(h => h.offsetParent !== null);
     const items = [['Locations', document.getElementById('locBar')]].concat(hs.map(h => {
       let t = h.textContent.replace(/\s+/g, ' ').trim(); t = t.split(' (')[0]; if (t.includes(':') && t.indexOf(':') > 4) t = t.split(':')[0];
-      return [t, h.parentElement]; }));
+      return [t, h.parentElement]; })).filter(([, el]) => el && el.offsetParent !== null);
     const list = document.getElementById('menuList'); list.innerHTML = '';
+    const tb = document.createElement('div'); tb.className = 'mtabs';
+    (window.TW_LANG === 'es' ? [['weather', '🏠 Tiempo'], ['chase', '🌪️ Caza'], ['research', '🔬 Análisis']] : [['weather', '🏠 Weather'], ['chase', '🌪️ Chase'], ['research', '🔬 Research']]).forEach(([t, n]) => { const a = document.createElement('a'); a.href = '#'; a.textContent = n;
+      if (window.twTab && window.twTab.get() === t) a.className = 'on';
+      a.onclick = e => { e.preventDefault(); close(); window.twTab.set(t, true); }; tb.appendChild(a); }); list.appendChild(tb);
     const st = document.createElement('a'); st.href = '#'; st.className = 'mset'; st.textContent = '⚙️ Settings (alerts, units)';
     st.onclick = e => { e.preventDefault(); close(); setTimeout(() => window.twSettings.open(), 60); }; list.appendChild(st);
     items.forEach(([t, el]) => { const a = document.createElement('a'); a.href = '#'; a.textContent = t;
@@ -688,6 +713,31 @@ document.querySelectorAll('[data-units] button').forEach(b => {
   };
   document.getElementById('menuBtn').onclick = open; document.getElementById('menuX').onclick = close; document.getElementById('menuBack').onclick = close;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); window.twSettings.close(); } });
+})();
+// Tabs: Weather (everyday), Chase (storm chasers), Research (technical). Remembered on this device; #chase / #research links open a tab.
+window.twTab = (() => {
+  const T = ['weather', 'chase', 'research'], CLS = {weather: 'tW', chase: 'tC', research: 'tR'}, b = document.body;
+  const fromHash = () => { const h = (location.hash || '').slice(1).toLowerCase(); return T.includes(h) ? h : null; };
+  let cur = fromHash() || (() => { try { const t = localStorage.getItem('tw_tab'); return T.includes(t) ? t : 'weather'; } catch (e) { return 'weather'; } })();
+  const set = (t, user) => {
+    if (!T.includes(t)) t = 'weather'; cur = t; T.forEach(x => b.classList.toggle(CLS[x], x === t));
+    document.querySelectorAll('#tabs [data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', x.dataset.t === t ? 'true' : 'false'); });
+    try { localStorage.setItem('tw_tab', t); } catch (e) { }
+    if (user) { try { history.replaceState(null, '', t === 'weather' ? location.pathname + location.search : '#' + t); } catch (e) { }
+      const top = document.getElementById('tabs').offsetTop; if (window.scrollY > top) window.scrollTo(0, top); }
+    window.dispatchEvent(new CustomEvent('tw-tab', {detail: t})); setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+  };
+  document.querySelectorAll('#tabs [data-t]').forEach(x => x.onclick = () => set(x.dataset.t, true));
+  if (window.TW_LANG === 'es') { const es = {weather: 'Tiempo', chase: 'Caza', research: 'Análisis'};
+    document.querySelectorAll('#tabs [data-t]').forEach(x => { x.querySelector('.tl').textContent = es[x.dataset.t]; }); }
+  // a warning banner (also sticky at the top) pushes the tab bar down so they don't overlap
+  const ro = window.ResizeObserver ? new ResizeObserver(() => fit()) : null; let seen = null;
+  const fit = () => { const sb = document.getElementById('stormBar'); document.documentElement.style.setProperty('--tabtop', (sb ? sb.offsetHeight : 0) + 'px');
+    if (ro && sb && sb !== seen) { seen = sb; ro.observe(sb); } };
+  new MutationObserver(fit).observe(document.body, {childList: true}); window.addEventListener('resize', fit); fit();
+  window.addEventListener('hashchange', () => { const h = fromHash(); if (h && h !== cur) set(h); });
+  set(cur);
+  return {set, get: () => cur};
 })();
 // Settings panel (gear button, the menu, and the "Phone alerts" card on each location open it)
 window.twSettings = (() => {
@@ -1111,15 +1161,15 @@ const alertUnits = t => !isF || !t ? t : t
       <section class="card c12" style="margin-bottom:20px"><h2>Air quality, UV &amp; pollen (${p.name})</h2><div id="uAq"></div></section>
       <section class="card c12" style="margin-bottom:20px"><h2>Today vs. normal &amp; records: ${p.name}</h2><div id="uCl"></div></section>
       <section class="card c12" style="margin-bottom:20px"><h2>Snow season: ${p.name}</h2><div id="uSn"></div></section>
-      <section class="card c12" style="margin-bottom:20px"><h2>Storm history: ${p.name}</h2><div id="uSh"></div></section>
-      <section class="card c12" style="margin-bottom:20px"><h2>Model leaderboard (${p.name})</h2><div id="uLb"><div class="muted">${d.now ? 'Scoring the last 7 days…' : 'No nearby airport to score against.'}</div></div></section>
-      <section class="card c12" style="margin-bottom:20px"><h2>What the models say: ${p.name}</h2>
+      <section data-tab="research" class="card c12" style="margin-bottom:20px"><h2>Storm history: ${p.name}</h2><div id="uSh"></div></section>
+      <section data-tab="research" class="card c12" style="margin-bottom:20px"><h2>Model leaderboard (${p.name})</h2><div id="uLb"><div class="muted">${d.now ? 'Scoring the last 7 days…' : 'No nearby airport to score against.'}</div></div></section>
+      <section data-tab="research" class="card c12" style="margin-bottom:20px"><h2>What the models say: ${p.name}</h2>
         <div class="muted" style="margin-bottom:8px">Each model's daytime high and the overnight low that follows it, at this exact spot, next to the NWS forecast. HRRR only reaches about 2 days out.</div>
         <div class="chart" style="height:280px"><canvas id="uModelChart"></canvas></div>
         <div style="overflow-x:auto;margin-top:12px"><table id="uModelTable"></table></div></section>
-      <section class="card c12" style="margin-bottom:20px"><h2>How accurate have the models been here?${d.now ? ` (last 7 days vs. ${d.now.station})` : ''}</h2>
+      <section data-tab="research" class="card c12" style="margin-bottom:20px"><h2>How accurate have the models been here?${d.now ? ` (last 7 days vs. ${d.now.station})` : ''}</h2>
         <div id="uAcc"><div class="muted">${d.now ? 'Checking the last 7 days of forecasts against the airport…' : 'No nearby airport to check against.'}</div></div></section>
-      <section class="card c12" style="margin-bottom:20px"><h2>Soundings: ${p.name}</h2>
+      <section data-tab="research" class="card c12" style="margin-bottom:20px"><h2>Soundings: ${p.name}</h2>
         <div id="uSnd"><div class="muted">Loading the nearest weather balloon and model soundings…</div></div></section>
       <div class="muted" style="font-size:12px;margin:0 4px 20px">Forecast point: ${rel} (${(+p.lat).toFixed(3)}, ${(+p.lon).toFixed(3)}) · Forecasts, alerts and observations: National Weather Service ·
         Model data: <a href="https://open-meteo.com/" style="color:#74c0fc">Open-Meteo.com</a> (CC BY 4.0) · loaded ${ago(new Date(d.fetched).toISOString())}
@@ -3244,6 +3294,300 @@ const alertUnits = t => !isF || !t ? t : t
   }
   pushWidget(document.getElementById('puSet')).catch(e => { const b = document.getElementById('puSet'); if (b) b.innerHTML = `<div class="muted">Phone alerts couldn't start (${esc(e.message)}).</div>`; });
   pushCard(document.getElementById('puKC'), {name: 'Olathe & Gardner', key: 'kc'});
+
+  // ---------- Chase tab: target finder, HRRR parameter maps, tap-anywhere forecast sounding ----------
+  // chase/meta.json + chase/<field>.png are made every hour by the cloud (chase_data.py) from the newest HRRR run.
+  // Each PNG holds every forecast hour of one field, stacked top to bottom; pixel -> value = o + s * pixel, 255 = no data.
+  const CH = {meta: null, img: {}, h: 0, field: 'stp', vec: 'sm', map: null, layer: null, vlayer: null, cur: null, vdat: null, play: null,
+    origin: null, started: false, marks: [], snd: null, sndJ: new Map(), popupAt: null};
+  const CH_F = {
+    stp: {g: 'Composite', label: 'STP: tornado ingredients', vec: 'sm', stops: [[0.3, '#1c7ed6', 0], [0.5, '#4dabf7', .55], [1, '#51cf66', .7], [2, '#ffd43b', .75], [4, '#ff922b', .8], [6, '#f03e3e', .85], [10, '#cc5de8', .9]]},
+    scp: {g: 'Composite', label: 'SCP: supercell ingredients', vec: 'sm', stops: [[0.5, '#1c7ed6', 0], [1, '#4dabf7', .55], [2, '#51cf66', .65], [4, '#ffd43b', .72], [8, '#ff922b', .8], [12, '#f03e3e', .85], [20, '#cc5de8', .9]]},
+    mlcape: {g: 'Instability', label: 'MLCAPE (mixed layer)', vec: 'w10', stops: [[100, '#1971c2', 0], [250, '#1971c2', .5], [500, '#22b8cf', .6], [1000, '#51cf66', .65], [1500, '#fcc419', .7], [2000, '#ff922b', .75], [3000, '#f03e3e', .8], [4000, '#cc5de8', .85], [5000, '#f8f0fc', .9]]},
+    sbcape: {g: 'Instability', label: 'SBCAPE (surface based)', vec: 'w10'}, mucape: {g: 'Instability', label: 'MUCAPE (most unstable)', vec: 'w850'},
+    mlcin: {g: 'Instability', label: 'MLCIN (the cap)', vec: 'w10', stops: [[-300, '#212529', .8], [-150, '#343a40', .7], [-75, '#495057', .55], [-25, '#868e96', .35], [-10, '#adb5bd', 0]]},
+    sbcin: {g: 'Instability', label: 'SBCIN (surface cap)', vec: 'w10'},
+    lr75: {g: 'Instability', label: '700–500 mb lapse rate', vec: 'w500', stops: [[6, '#1971c2', 0], [6.5, '#22b8cf', .5], [7, '#51cf66', .6], [7.5, '#fcc419', .7], [8, '#ff922b', .75], [8.5, '#f03e3e', .8], [9.5, '#cc5de8', .85]]},
+    srh1: {g: 'Wind shear', label: '0–1 km helicity (SRH)', vec: 'sm', stops: [[50, '#1971c2', 0], [100, '#22b8cf', .55], [150, '#51cf66', .62], [200, '#fcc419', .7], [300, '#ff922b', .76], [400, '#f03e3e', .82], [600, '#cc5de8', .88]]},
+    srh3: {g: 'Wind shear', label: '0–3 km helicity (SRH)', vec: 'sm', stops: [[100, '#1971c2', 0], [150, '#22b8cf', .55], [250, '#51cf66', .62], [350, '#fcc419', .7], [450, '#ff922b', .76], [600, '#f03e3e', .82], [800, '#cc5de8', .88]]},
+    shr6: {g: 'Wind shear', label: '0–6 km bulk shear', vec: 'shr6', stops: [[20, '#1971c2', 0], [30, '#22b8cf', .5], [40, '#51cf66', .6], [50, '#fcc419', .7], [60, '#ff922b', .75], [70, '#f03e3e', .8], [90, '#cc5de8', .85]]},
+    shr1: {g: 'Wind shear', label: '0–1 km bulk shear', vec: 'w10', stops: [[10, '#1971c2', 0], [15, '#22b8cf', .5], [20, '#51cf66', .6], [25, '#fcc419', .7], [30, '#ff922b', .75], [40, '#f03e3e', .8], [50, '#cc5de8', .85]]},
+    w850: {g: 'Wind shear', label: '850 mb wind (low-level jet)', vec: 'w850', stops: [[20, '#1971c2', 0], [25, '#22b8cf', .5], [35, '#51cf66', .6], [45, '#fcc419', .7], [55, '#ff922b', .75], [65, '#f03e3e', .8]]},
+    w500: {g: 'Wind shear', label: '500 mb wind', vec: 'w500', stops: [[30, '#1971c2', 0], [40, '#22b8cf', .5], [50, '#51cf66', .6], [60, '#fcc419', .7], [75, '#ff922b', .75], [90, '#f03e3e', .8], [110, '#cc5de8', .85]]},
+    td2: {g: 'Surface', label: 'Dew point', vec: 'w10', stops: [[30, '#8d6e63', .45], [45, '#bcaaa4', .4], [50, '#a9e34b', .55], [55, '#51cf66', .6], [60, '#2f9e44', .66], [65, '#1c7ed6', .72], [70, '#5f3dc4', .78], [75, '#cc5de8', .82]]},
+    t2: {g: 'Surface', label: 'Temperature', vec: 'w10', stops: [[10, '#5f3dc4', .55], [32, '#4dabf7', .55], [50, '#51cf66', .55], [70, '#fcc419', .6], [85, '#ff922b', .65], [100, '#f03e3e', .7]]},
+    lcl: {g: 'Surface', label: 'Cloud-base (LCL) height', vec: 'w10', stops: [[500, '#2f9e44', .72], [1000, '#51cf66', .62], [1500, '#fcc419', .52], [2000, '#ff922b', .42], [2500, '#e8590c', .3], [3500, '#868e96', .15]]},
+    td850: {g: 'Surface', label: '850 mb dew point (moisture return)', vec: 'w850', stops: [[0, '#a9e34b', 0], [4, '#a9e34b', .5], [8, '#51cf66', .6], [12, '#2f9e44', .7], [16, '#1c7ed6', .76]]},
+    refc: {g: 'Storms', label: 'Simulated radar', vec: 'sm', step: true, stops: [[15, '#04e9e7', 0], [20, '#019ff4', .7], [25, '#0300f4', .75], [30, '#02fd02', .8], [35, '#01c501', .8], [40, '#008e00', .85], [45, '#fdf802', .85], [50, '#e5bc00', .9], [55, '#fd9500', .9], [60, '#fd0000', .9], [65, '#d40000', .9], [70, '#f800fd', .9]]},
+    uh: {g: 'Storms', label: 'Updraft helicity (rotating storms)', vec: 'sm', step: true, stops: [[25, '#fcc419', .75], [50, '#ff922b', .82], [75, '#f03e3e', .88], [100, '#cc5de8', .92], [150, '#f8f0fc', .95]]},
+  };
+  CH_F.sbcape.stops = CH_F.mucape.stops = CH_F.mlcape.stops; CH_F.sbcin.stops = CH_F.mlcin.stops;
+  const CH_VEC = {none: 'No arrows', sm: 'Storm motion (right mover)', shr6: '0–6 km shear vectors', w10: 'Surface wind', w850: '850 mb wind', w500: '500 mb wind'};
+  const CH_QUICK = ['stp', 'scp', 'mlcape', 'mlcin', 'srh1', 'shr6', 'td2', 'refc', 'uh'];
+  const chTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago'; } catch (e) { return 'America/Chicago'; } })();
+  const chT = (iso, o) => new Date(iso).toLocaleString('en-US', {timeZone: chTZ, ...o});
+  const chHr = iso => chT(iso, {hour: 'numeric'});
+  const chZone = iso => (chT(iso, {timeZoneName: 'short'}).split(' ').pop() || '');
+  const chMi = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 7917.5 * Math.asin(Math.sqrt(x)); };
+  const chDrive = mi => { const m = Math.round(mi * 1.2 / 58 * 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m`; };
+  const chHex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const chColor = (def, x) => { const S = def.stops; if (x < S[0][0]) return def.step ? null : S[0][2] ? [...chHex(S[0][1]), S[0][2]] : null;
+    for (let k = 1; k < S.length; k++) if (x < S[k][0]) { if (def.step) return [...chHex(S[k - 1][1]), S[k - 1][2]];
+      const f = (x - S[k - 1][0]) / (S[k][0] - S[k - 1][0]), a = chHex(S[k - 1][1]), b = chHex(S[k][1]); return [0, 1, 2].map(i => a[i] + f * (b[i] - a[i])).concat(S[k - 1][2] + f * (S[k][2] - S[k - 1][2])); }
+    const L_ = S[S.length - 1]; return [...chHex(L_[1]), L_[2]]; };
+  const chLut = k => { const m = CH.meta.fields[k], def = CH_F[k], lut = new Uint8ClampedArray(256 * 4);
+    for (let b = 0; b < 255; b++) { const c = chColor(def, m.o + m.s * b); if (!c) continue; lut.set([c[0], c[1], c[2], Math.round(c[3] * 255)], b * 4); }
+    return lut; };
+  const chVal = (k, b) => b == null || b === 255 ? null : CH.meta.fields[k].o + CH.meta.fields[k].s * b;
+  async function chImg(k) {
+    if (CH.img[k]) return CH.img[k];
+    const p = (async () => {
+      const r = await tfetch(`chase/${k}.png?r=${encodeURIComponent(CH.meta.run)}`, {}, 45000); if (!r.ok) throw new Error(`map file ${r.status}`);
+      const blob = await r.blob(); let src;
+      if (window.createImageBitmap) { try { src = await createImageBitmap(blob, {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); } catch (e) { src = await createImageBitmap(blob); } }
+      else src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('bad image')); im.src = URL.createObjectURL(blob); });
+      const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(src, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, out = new Uint8Array(c.width * c.height); for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
+      return out; })();
+    CH.img[k] = p; p.catch(() => { delete CH.img[k]; }); return p;
+  }
+  const chAt = (A, h, lat, lon) => {   // bilinear, in pixel units (null = no data)
+    const G = CH.meta.grid, fx = (lon - G.lon_w) / G.d, fy = (G.lat_n - lat) / G.d; if (!A || fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return null;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(x0 + 1, G.nx - 1), y1 = Math.min(y0 + 1, G.ny - 1), wx = fx - x0, wy = fy - y0, b = h * G.ny * G.nx;
+    const q = [A[b + y0 * G.nx + x0], A[b + y0 * G.nx + x1], A[b + y1 * G.nx + x0], A[b + y1 * G.nx + x1]];
+    if (q.includes(255)) { const v = A[b + (wy < .5 ? y0 : y1) * G.nx + (wx < .5 ? x0 : x1)]; return v === 255 ? null : v; }
+    return (q[0] * (1 - wx) + q[1] * wx) * (1 - wy) + (q[2] * (1 - wx) + q[3] * wx) * wy; };
+  // ---- drawing ----
+  function chDrawTile(cv, c) {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); const st = CH.cur; if (!st || !CH.meta) return;
+    const G = CH.meta.grid, n = 256 * Math.pow(2, c.z), id = g.createImageData(256, 256), d = id.data, A = st.arr, lut = st.lut, base = CH.h * G.ny * G.nx, NX = G.nx;
+    const fxs = new Float32Array(256); for (let i = 0; i < 256; i++) fxs[i] = ((c.x * 256 + i + 0.5) / n * 360 - 180 - G.lon_w) / G.d;
+    let any = false;
+    for (let j = 0; j < 256; j++) {
+      const yy = Math.PI - 2 * Math.PI * (c.y * 256 + j + 0.5) / n, fy = (G.lat_n - Math.atan(Math.sinh(yy)) * 180 / Math.PI) / G.d;
+      if (fy < 0 || fy > G.ny - 1) continue; const y0 = Math.floor(fy), y1 = Math.min(y0 + 1, G.ny - 1), wy = fy - y0, r0 = base + y0 * NX, r1 = base + y1 * NX;
+      for (let i = 0; i < 256; i++) { const fx = fxs[i]; if (fx < 0 || fx > NX - 1) continue;
+        const x0 = fx | 0, x1 = x0 + 1 < NX ? x0 + 1 : x0, wx = fx - x0, a = A[r0 + x0], b = A[r0 + x1], e = A[r1 + x0], f = A[r1 + x1]; let v;
+        if (a === 255 || b === 255 || e === 255 || f === 255) { v = A[(wy < .5 ? r0 : r1) + (wx < .5 ? x0 : x1)]; if (v === 255) continue; }
+        else v = (a + (b - a) * wx) * (1 - wy) + (e + (f - e) * wx) * wy;
+        const k = (v + 0.5 | 0) * 4; if (!lut[k + 3]) continue; const o = (j * 256 + i) * 4; d[o] = lut[k]; d[o + 1] = lut[k + 1]; d[o + 2] = lut[k + 2]; d[o + 3] = lut[k + 3]; any = true; } }
+    if (any) g.putImageData(id, 0, 0);
+  }
+  function chArrow(g, x, y, u, v, col) {   // points where it's going; length grows with speed
+    const sp = Math.hypot(u, v); if (sp < 3) return; const L_ = Math.min(34, 8 + sp * 0.45), ux = u / sp, uy = -v / sp, x2 = x + ux * L_, y2 = y + uy * L_;
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - ux * 8 - uy * 4.5, y2 - uy * 8 + ux * 4.5); g.lineTo(x2 - ux * 8 + uy * 4.5, y2 - uy * 8 - ux * 4.5); g.closePath(); g.fill(); }
+  function chDrawVec(cv, c) {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); const V = CH.vdat; if (!V || !CH.meta) return;
+    const G = CH.meta.grid, n = 256 * Math.pow(2, c.z), step = Math.max(1, Math.round(44 * 360 / n / G.d)), base = CH.h * G.ny * G.nx, pad = 40;
+    const lonOf = px => px / n * 360 - 180, latOf = py => Math.atan(Math.sinh(Math.PI - 2 * Math.PI * py / n)) * 180 / Math.PI;
+    const i0 = Math.max(0, Math.ceil((lonOf(c.x * 256 - pad) - G.lon_w) / G.d / step) * step), i1 = Math.min(G.nx - 1, Math.floor((lonOf(c.x * 256 + 256 + pad) - G.lon_w) / G.d));
+    const j0 = Math.max(0, Math.ceil((G.lat_n - latOf(c.y * 256 - pad)) / G.d / step) * step), j1 = Math.min(G.ny - 1, Math.floor((G.lat_n - latOf(c.y * 256 + 256 + pad)) / G.d));
+    const light = document.documentElement.classList.contains('light'), col = light ? '#111' : '#f8f9fa';
+    g.shadowColor = light ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.85)'; g.shadowBlur = 3;
+    const mu = CH.meta.fields[V.k + '_u'], mv = CH.meta.fields[V.k + '_v'];
+    for (let j = j0; j <= j1; j += step) for (let i = i0; i <= i1; i += step) {
+      const bu = V.u[base + j * G.nx + i], bv = V.v[base + j * G.nx + i]; if (bu === 255 || bv === 255) continue;
+      const u = mu.o + mu.s * bu, v = mv.o + mv.s * bv, lon = G.lon_w + i * G.d, lat = G.lat_n - j * G.d;
+      const x = (lon + 180) / 360 * n - c.x * 256, y = (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2 * n - c.y * 256;
+      if (V.k === 'sm' || V.k === 'shr6') chArrow(g, x, y, u, v, col);
+      else barb(g, x, y, (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360, Math.hypot(u, v), col); }
+  }
+  const chRepaint = () => { [[CH.layer, chDrawTile], [CH.vlayer, chDrawVec]].forEach(([ly, fn]) => { if (!ly) return; for (const key in ly._tiles) { const t = ly._tiles[key]; fn(t.el, t.coords); } }); };
+  // ---- controls ----
+  const chValid = h => CH.meta.hours[h].valid;
+  function chLegend() {
+    const def = CH_F[CH.field], m = CH.meta.fields[CH.field], el = $('chLegend'); if (!el) return;
+    const sw = def.stops.filter(s => s[2] > 0 || def.step).map(s => { const c = chColor(def, s[0] + (def.step ? 0.001 : 0)) || [0, 0, 0, 0];
+      return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:14px;height:12px;border-radius:3px;background:rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(c[3], .35)})"></i>${s[0]}</span>`; }).join('');
+    el.innerHTML = `<b>${esc(def.label)}</b>${m.u ? ` (${m.u})` : ''}: ${sw}`;
+  }
+  function chTimeLabel() {
+    const el = $('chTime'), s = $('chSlide'); if (!el) return; const hr = CH.meta.hours[CH.h];
+    el.innerHTML = `<b>${chT(hr.valid, {weekday: 'short', hour: 'numeric'})} ${chZone(hr.valid)}</b> <span class="muted">· ${hr.f} h forecast</span>`; if (s) s.value = CH.h; }
+  async function chSetField(k) {
+    CH.field = k; $('chField').value = k;
+    $('chQuick').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    if (CH_F[k].vec && $('chVec').dataset.user !== '1') { CH.vec = CH_F[k].vec; $('chVec').value = CH.vec; chSetVec(CH.vec); }
+    $('chNote').textContent = 'Loading map…';
+    try { const arr = await chImg(k); if (CH.field !== k) return; CH.cur = {arr, lut: chLut(k)}; chLegend(); chRepaint(); $('chNote').textContent = ''; }
+    catch (e) { $('chNote').textContent = `Couldn't load this map (${e.message}).`; }
+  }
+  async function chSetVec(k) {
+    CH.vec = k; if (k === 'none' || !CH.meta.fields[k + '_u']) { CH.vdat = null; chRepaint(); return; }
+    try { const [u, v] = await Promise.all([chImg(k + '_u'), chImg(k + '_v')]); if (CH.vec !== k) return; CH.vdat = {k, u, v}; chRepaint(); } catch (e) { CH.vdat = null; chRepaint(); }
+  }
+  const chSetHour = h => { CH.h = Math.max(0, Math.min(CH.meta.hours.length - 1, h)); chTimeLabel(); chRepaint(); if (CH.popupAt) chPopup(CH.popupAt); };
+  const chStop = () => { if (CH.play) { clearInterval(CH.play); CH.play = null; const b = $('chPlay'); if (b) b.textContent = '▶'; } };
+  // ---- tap the map: values here + sounding button ----
+  const CH_POP = [['stp', 'STP', 1], ['scp', 'SCP', 1], ['sbcape', 'SBCAPE', 0], ['mlcape', 'MLCAPE', 0], ['mlcin', 'MLCIN', 0], ['srh1', '0–1 km SRH', 0], ['srh3', '0–3 km SRH', 0],
+    ['shr6', '0–6 km shear', 0], ['lcl', 'LCL', 0], ['td2', 'Dew point', 0], ['refc', 'Sim. radar', 0]];
+  async function chPopup(ll) {
+    CH.popupAt = ll; const ks = CH_POP.map(r => r[0]).filter(k => CH.meta.fields[k]);
+    let arrs; try { arrs = await Promise.all(ks.map(chImg)); } catch (e) { return; } if (CH.popupAt !== ll) return;
+    const rows = ks.map((k, i) => { const v = chVal(k, chAt(arrs[i], CH.h, ll.lat, ll.lng)); const r = CH_POP.find(q => q[0] === k), u = CH.meta.fields[k].u;
+      return v == null ? '' : `<tr><td>${r[1]}</td><td style="text-align:right"><b>${v.toFixed(r[2])}</b> ${k === 'stp' || k === 'scp' ? '' : u}</td></tr>`; }).join('');
+    const hr = CH.meta.hours[CH.h];
+    const html = `<div style="min-width:190px"><div style="font-weight:700;margin-bottom:4px">${ll.lat.toFixed(2)}, ${ll.lng.toFixed(2)}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:4px">${chT(hr.valid, {weekday: 'short', hour: 'numeric'})} · HRRR</div>
+      ${rows ? `<table style="font-size:12px;width:100%">${rows}</table>` : '<div class="muted">Outside the HRRR map.</div>'}
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn" data-snd style="padding:4px 10px">📈 Sounding here</button>
+      <a class="btn" style="padding:4px 10px;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${ll.lat.toFixed(4)},${ll.lng.toFixed(4)}">🧭 Directions</a></div></div>`;
+    const pop = L.popup({maxWidth: 260, className: 'chpop'}).setLatLng(ll).setContent(html).openOn(CH.map);
+    const b = pop.getElement() && pop.getElement().querySelector('[data-snd]'); if (b) b.onclick = () => chSounding(ll.lat, ll.lng, hr.valid, `${ll.lat.toFixed(2)}, ${ll.lng.toFixed(2)}`, true);
+  }
+  // ---- the map card ----
+  function chBuildMap() {
+    const box = $('chMaps'), m = CH.meta, groups = {};
+    Object.keys(CH_F).filter(k => m.fields[k]).forEach(k => (groups[CH_F[k].g] = groups[CH_F[k].g] || []).push(k));
+    box.innerHTML = `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
+      <div class="simbar" style="flex-wrap:wrap"><select id="chField">${Object.entries(groups).map(([gname, ks]) => `<optgroup label="${gname}">${ks.map(k => `<option value="${k}">${esc(CH_F[k].label)}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select id="chVec">${Object.entries(CH_VEC).filter(([k]) => k === 'none' || m.fields[k + '_u']).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+      <div id="chMap" style="height:min(560px,62vh);border-radius:10px;border:1px solid var(--line)"></div>
+      <div class="simbar" style="margin-top:10px;flex-wrap:nowrap"><button class="btn" id="chPrev" aria-label="Previous hour">◀</button><button class="btn" id="chPlay" aria-label="Play">▶</button><button class="btn" id="chNext" aria-label="Next hour">▶|</button>
+        <input type="range" id="chSlide" min="0" max="${m.hours.length - 1}" step="1" style="flex:1;min-width:80px"></div>
+      <div id="chTime" style="margin-top:2px"></div>
+      <div id="chLegend" class="muted" style="font-size:12px;margin-top:8px;line-height:1.9"></div>
+      <div id="chNote" class="muted" style="font-size:12px"></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Tap anywhere for the numbers there and a forecast sounding. HRRR ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} run (${m.run.slice(11, 13)}Z) · about 14 km grid ·
+        STP and SCP are the fixed-layer versions. Arrows: ${esc(CH_VEC.sm.toLowerCase())} / shear point where they go; barbs show where wind comes from (kt).</div>`;
+    const map = CH.map = L.map('chMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 10, maxBounds: [[20, -115], [55, -72]], maxBoundsViscosity: 0.8});
+    map.fitBounds([[31.5, -103.5], [46, -87]]);
+    L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map);
+    [['chFill', 380], ['chVecs', 430], ['labels', 650], ['chMarks', 660]].forEach(([p, z]) => { map.createPane(p); map.getPane(p).style.zIndex = z; if (p !== 'chMarks') map.getPane(p).style.pointerEvents = 'none'; });
+    L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
+    const Grid = fn => L.GridLayer.extend({createTile(c) { const t = document.createElement('canvas'); t.width = t.height = 256; fn(t, c); return t; }});
+    CH.layer = new (Grid(chDrawTile))({pane: 'chFill', opacity: 0.85, updateWhenZooming: false}).addTo(map);
+    CH.vlayer = new (Grid(chDrawVec))({pane: 'chVecs', updateWhenZooming: false}).addTo(map);
+    map.on('click', e => chPopup(e.latlng)); map.on('popupclose', () => { CH.popupAt = null; });
+    $('chQuick').querySelectorAll('[data-k]').forEach(b => b.onclick = () => chSetField(b.dataset.k));
+    $('chField').onchange = e => chSetField(e.target.value);
+    $('chVec').onchange = e => { e.target.dataset.user = '1'; chSetVec(e.target.value); };
+    $('chSlide').oninput = e => { chStop(); chSetHour(+e.target.value); };
+    $('chPrev').onclick = () => { chStop(); chSetHour(CH.h - 1); }; $('chNext').onclick = () => { chStop(); chSetHour(CH.h + 1); };
+    $('chPlay').onclick = () => { if (CH.play) return chStop(); $('chPlay').textContent = '⏸';
+      CH.play = setInterval(() => chSetHour(CH.h + 1 >= CH.meta.hours.length ? 0 : CH.h + 1), 650); };
+    chMarks();
+  }
+  function chMarks() {
+    CH.marks.forEach(x => x.remove()); CH.marks = []; if (!CH.map) return;
+    (CH.meta.targets || []).forEach((t, i) => { const mk = L.marker([t.lat, t.lon], {pane: 'chMarks', icon: L.divIcon({className: '', iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div style="width:30px;height:30px;border-radius:50%;background:rgba(15,23,32,.85);border:2px solid #ff9f1c;display:flex;align-items:center;justify-content:center;font-size:15px">🎯</div>`})})
+      .bindTooltip(`Target ${i + 1}`, {direction: 'top', offset: [0, -14], className: 'simlbl'}).addTo(CH.map);
+      mk.on('click', () => { chSetHour(Math.max(0, CH.meta.hours.findIndex(h => h.valid === t.best))); chPopup(L.latLng(t.lat, t.lon)); }); CH.marks.push(mk); });
+    const o = CH.origin; if (o) CH.marks.push(L.circleMarker([o.lat, o.lon], {pane: 'chMarks', radius: 6, color: '#fff', weight: 2, fillColor: '#4dabf7', fillOpacity: 1})
+      .bindTooltip(o.name, {direction: 'top', offset: [0, -6], className: 'simlbl'}).addTo(CH.map));
+  }
+  // ---- target finder ----
+  function chOriginDefault() {
+    const act = LS('tw_active'), p = places.find(q => q.id === act);
+    return p ? {name: String(p.name).split(',')[0], lat: +p.lat, lon: +p.lon} : {name: 'Olathe', lat: 38.8814, lon: -94.8191};
+  }
+  function chTargets() {
+    const box = $('chTarget'), m = CH.meta, o = CH.origin || (CH.origin = chOriginDefault());
+    const age = (Date.now() - Date.parse(m.run)) / 3600e3;
+    const win = m.window ? `${chT(m.window[0], {weekday: 'short'})} ${chHr(m.window[0])}–${chHr(m.window[1])} ${chZone(m.window[1])}` : 'the forecast';
+    const card = (t, i) => {
+      const mi = chMi(o.lat, o.lon, t.lat, t.lon), when = t.from === t.to ? `around ${chHr(t.best)}` : `${chHr(t.from)}–${chHr(t.to)}`;
+      const sm = t.sm_dir != null ? `${compass((t.sm_dir + 180) % 360)} at ${t.sm_kt} kt` : null;
+      const chip = (k, v, warn) => v == null ? '' : `<span class="tag${warn ? ' hot' : ''}">${k} <b>${v}</b></span>`;
+      const flags = [t.storms ? `⛈️ HRRR makes storms nearby from about ${chHr(t.storms)}` : null, t.uh >= 75 ? `🌀 strong rotating updrafts in the HRRR (UH ${t.uh})` : null,
+        t.capped ? '🧢 Strong cap: storms may not form at all' : null].filter(Boolean);
+      return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+          <div style="font-size:17px;font-weight:700">🎯 ${i + 1}. ${esc((t.near || {}).text || `${t.lat}, ${t.lon}`)}</div>
+          <div class="muted">${t.kind === 'tornado' ? 'Tornado setup' : 'Supercell setup'} · best <b style="color:var(--text)">${when}</b></div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chip('STP', t.stp, t.stp >= 3)}${chip('SCP', t.scp, t.scp >= 10)}${chip('MLCAPE', t.mlcape)}${chip('MLCIN', t.mlcin, t.mlcin <= -75)}
+          ${chip('0–1 SRH', t.srh1, t.srh1 >= 250)}${chip('0–6 shear', t.shr6 != null ? t.shr6 + ' kt' : null)}${chip('LCL', t.lcl != null ? t.lcl + ' m' : null)}${chip('Dew pt', t.td2 != null ? t.td2 + '°F' : null)}${sm ? chip('Storms move', sm) : ''}</div>
+        ${flags.length ? `<div style="font-size:14px;margin-bottom:6px">${flags.join(' · ')}</div>` : ''}
+        <div class="muted" style="font-size:13px;margin-bottom:8px">${Math.round(mi)} mi from ${esc(o.name)} · about ${chDrive(mi)} drive (straight-line estimate)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${i}">🗺️ Show on map</button><button class="btn" data-snd="${i}">📈 Sounding</button>
+          <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lon}&destination=${t.lat},${t.lon}">🧭 Directions</a></div></div>`; };
+    box.innerHTML = `${age > 5 ? `<div class="muted" style="margin-bottom:8px;color:#ffb347">⚠️ These are from an older HRRR run (${Math.round(age)} hours ago); the cloud may have had trouble downloading newer ones.</div>` : ''}
+      <div class="muted" style="margin-bottom:10px">Where the HRRR puts the best ingredients for tornadoes (STP) or supercells (SCP) during chase hours, ${win}, across the Plains and Midwest.</div>
+      ${(m.targets || []).length ? m.targets.map(card).join('') : `<div style="font-size:16px;margin-bottom:8px">😴 ${esc(m.note || 'No clear target today.')}</div>`}
+      <div class="simbar" style="margin-top:6px"><span class="muted">Distances from <b style="color:var(--text)">${esc(o.name)}</b></span> <button class="btn" id="chGps">📍 Use my location</button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Model guidance, not a forecast of where storms will be: storms often form along boundaries the model misses. Check SPC outlooks and mesoscale discussions, follow National Weather Service warnings, and never drive into a storm's core or flooded roads.</div>`;
+    box.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const t = m.targets[+b.dataset.show]; chSetHour(Math.max(0, m.hours.findIndex(h => h.valid === t.best)));
+      if (t.kind === 'tornado') chSetField('stp'); else chSetField('scp');
+      CH.map.setView([t.lat, t.lon], 7); $('chMaps').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => chPopup(L.latLng(t.lat, t.lon)), 500); });
+    box.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { const t = m.targets[+b.dataset.snd]; chSounding(t.lat, t.lon, t.best, (t.near || {}).text || `${t.lat}, ${t.lon}`, true); });
+    $('chGps').onclick = () => { if (!navigator.geolocation) return; $('chGps').textContent = '📍 Finding you…';
+      navigator.geolocation.getCurrentPosition(pos => { CH.origin = {name: 'your location', lat: pos.coords.latitude, lon: pos.coords.longitude}; chTargets(); chMarks(); },
+        () => { $('chGps').textContent = '📍 Location not allowed'; }, {timeout: 15000, maximumAge: 300e3}); };
+  }
+  // ---- tap-anywhere forecast sounding (HRRR through Open-Meteo, 21 pressure levels) ----
+  async function chProfiles(lat, lon) {
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}`, c = CH.sndJ.get(key); if (c && Date.now() - c.t < 20 * 60e3) return c.j;
+    const vars = ['temperature_2m', 'dew_point_2m', 'surface_pressure', 'wind_speed_10m', 'wind_direction_10m'];
+    LEVELS.forEach(L_ => ['temperature', 'relative_humidity', 'geopotential_height', 'wind_speed', 'wind_direction'].forEach(v => vars.push(`${v}_${L_}hPa`)));
+    for (const id of MODEL_TRY.HRRR) {
+      try { const r = await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&models=${id}&hourly=${vars.join(',')}&wind_speed_unit=kn&timezone=GMT&forecast_days=2`, {}, 25000);
+        if (!r.ok) continue; const j = await r.json(); if (!j.hourly || !hasUpper(j)) continue; CH.sndJ.set(key, {t: Date.now(), j}); return j; } catch (e) { }
+    }
+    throw new Error('no HRRR upper-air data came back for this spot');
+  }
+  const chVerdict = a => { const cape = Math.max(a.mlcape || 0, a.sbcape || 0);
+    if (cape < 250 && (a.mucape || 0) < 500) return ['😴', 'Little instability: storms unlikely, or too weak to be severe.'];
+    if ((a.mlcin ?? 0) <= -100) return ['🧢', 'Strong cap: storms may not form here unless a front, dryline or outflow breaks it.'];
+    if ((a.stp || 0) >= 3) return ['🌪️', 'Strong tornado ingredients if a supercell forms here (STP 3+).'];
+    if ((a.stp || 0) >= 1) return ['🌪️', 'Tornado ingredients in place if a supercell forms here (STP 1+).'];
+    if ((a.scp || 0) >= 2) return ['⛈️', 'Supports supercells: large hail and damaging winds; tornado ingredients are weaker.'];
+    if ((a.shear_0_6 || 0) < 30) return ['🌩️', 'Weak shear: pulse or multicell storms, mostly brief hail and gusty winds.'];
+    return ['⛈️', 'Organized storms possible: watch for hail and damaging wind.']; };
+  async function chSounding(lat, lon, iso, label, scroll) {
+    const box = $('chSnd'); CH.snd = {lat, lon, label, iso}; if (scroll) box.closest('section').scrollIntoView({behavior: 'smooth', block: 'start'});
+    box.innerHTML = `<div class="muted">Loading the HRRR sounding for ${esc(label)}…</div>`;
+    let j; try { j = await chProfiles(lat, lon); } catch (e) { if (CH.snd && CH.snd.lat === lat) box.innerHTML = `<div class="muted">Couldn't load a sounding here (${esc(e.message)}).</div>`; return; }
+    if (!CH.snd || CH.snd.lat !== lat || CH.snd.lon !== lon) return;
+    const times = j.hourly.time.map(t => Date.parse(t + 'Z')).filter(t => t >= Date.now() - 2 * 3600e3);
+    let k = times.reduce((b, t, i) => Math.abs(t - Date.parse(iso)) < Math.abs(times[b] - Date.parse(iso)) ? i : b, 0);
+    box.innerHTML = `<div class="simbar" style="flex-wrap:wrap"><b>${esc(label)}</b> <button class="btn" id="chSP">◀</button><span id="chST"></span><button class="btn" id="chSN">▶</button>
+        <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(4)},${lon.toFixed(4)}">🧭 Directions</a></div>
+      <div id="chSV" style="font-size:16px;margin:4px 0 10px"></div>
+      <div class="simwrap" style="grid-template-columns:minmax(0,600px) minmax(260px,1fr)">
+        <div><canvas id="chSkew" style="width:100%;border-radius:10px;border:1px solid var(--line)"></canvas>
+          <div class="muted" style="font-size:12px;margin-top:4px">Red = temperature · green = dew point · blue = wet bulb · dashed white = surface parcel · barbs = wind (kt)</div></div>
+        <div class="simside"><canvas id="chHodo" style="width:100%;max-width:300px;border-radius:10px;border:1px solid var(--line)"></canvas>
+          <div class="muted" style="font-size:12px">Hodograph (kt): red 0–1 km, green 1–3, yellow 3–6, blue 6–10 · circle = Bunkers right mover</div>
+          <div style="overflow-x:auto"><table id="chSPar"></table></div></div></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">HRRR through <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:#74c0fc">Open-Meteo</a> on 21 pressure levels, so there's less detail near the ground than in the full model. Numbers can differ a little from the map.</div>`;
+    const draw = () => {
+      const t = new Date(times[k]).toISOString(), pr = profileAt(j, t);
+      $('chST').innerHTML = `<b>${chT(t, {weekday: 'short', hour: 'numeric'})} ${chZone(t)}</b>`;
+      $('chSP').disabled = k <= 0; $('chSN').disabled = k >= times.length - 1;
+      if (!pr) { $('chSPar').innerHTML = '<tr><td class="muted">No profile for this hour.</td></tr>'; return; }
+      const a = analyze(pr.prof), v = chVerdict(a);
+      $('chSV').innerHTML = `${v[0]} ${v[1]}`;
+      drawSkewT($('chSkew'), [{prof: pr.prof, color: '#ff6b6b', width: 2.4, tw: a.tw, parcel: a.parcel}]);
+      drawHodo($('chHodo'), pr.prof, a.rm, '#e6edf3');
+      const f = (x, d = 0) => x == null || isNaN(x) ? '–' : (+x).toFixed(d), sev = (x, lo, hi) => x == null ? '' : x >= hi ? ' style="background:#5c1f24"' : x >= lo ? ' style="background:#4a3f12"' : '';
+      $('chSPar').innerHTML = [
+        ['SBCAPE / CIN', `${f(a.sbcape)} / ${f(a.sbcin)}`, sev(a.sbcape, 500, 2000)], ['MLCAPE / CIN', `${f(a.mlcape)} / ${f(a.mlcin)}`, sev(a.mlcape, 250, 1000)],
+        ['MUCAPE', f(a.mucape), sev(a.mucape, 500, 2000)], ['SB / ML LCL', `${f(a.sb_lcl_m)} / ${f(a.ml_lcl_m)} m`, ''],
+        ['700–500 lapse rate', `${f(cL(a.lr_700_500), 1)} ${UL}`, sev(a.lr_700_500, 7, 8)], ['0–3 km lapse rate', `${f(cL(a.lr_0_3km), 1)} ${UL}`, ''],
+        ['0–1 / 0–6 km shear', `${f(a.shear_0_1)} / ${f(a.shear_0_6)} kt`, sev(a.shear_0_6, 35, 50)], ['0–1 / 0–3 km SRH', `${f(a.srh_0_1)} / ${f(a.srh_0_3)} m²/s²`, sev(a.srh_0_1, 100, 200)],
+        ['Storm motion (right mover)', a.rm ? `from ${a.rm.dir}° at ${a.rm.kt} kt` : '–', ''], ['STP (fixed)', f(a.stp, 1), sev(a.stp, 0.5, 1)], ['SCP', f(a.scp, 1), sev(a.scp, 1, 4)],
+        ['Precipitable water', `${f(a.pw_in, 2)}"`, '']
+      ].map(([n, x, st]) => `<tr><td style="text-align:left">${n}</td><td${st}>${x}</td></tr>`).join('');
+    };
+    $('chSP').onclick = () => { if (k > 0) { k--; draw(); } }; $('chSN').onclick = () => { if (k < times.length - 1) { k++; draw(); } };
+    try { draw(); } catch (e) { $('chSPar').innerHTML = `<tr><td class="muted">Couldn't draw this sounding (${esc(e.message)}).</td></tr>`; }
+  }
+  // ---- start (first time the Chase tab opens) ----
+  async function chaseStart() {
+    if (CH.started) { if (CH.map) setTimeout(() => CH.map.invalidateSize(), 60); return; } CH.started = true;
+    try { const r = await tfetch(`chase/meta.json?t=${Math.floor(Date.now() / 120e3)}`, {cache: 'no-store'}, 20000); if (!r.ok) throw new Error(r.status === 404 ? 'not made yet' : `status ${r.status}`); CH.meta = await r.json(); }
+    catch (e) { CH.started = false;
+      const msg = `<div class="muted">The chase maps aren't available yet (${esc(e.message)}). The cloud makes them from each new HRRR run, every hour. <a href="#" data-retry style="color:#74c0fc">Try again</a></div>`;
+      ['chTarget', 'chMaps'].forEach(id => { $(id).innerHTML = msg; $(id).querySelector('[data-retry]').onclick = ev => { ev.preventDefault(); chaseStart(); }; }); return; }
+    const now = Date.now(); CH.h = Math.max(0, CH.meta.hours.findIndex(h => Date.parse(h.valid) >= now - 30 * 60e3));
+    chTargets(); chBuildMap(); chTimeLabel(); chSetField(CH.meta.fields.stp ? 'stp' : Object.keys(CH.meta.fields)[0]);
+    ['mlcape', 'srh1', 'shr6', 'scp'].forEach(k => { if (CH.meta.fields[k]) chImg(k).catch(() => { }); });     // warm up for the tap popup
+    const t1 = (CH.meta.targets || [])[0]; if (t1) chSounding(t1.lat, t1.lon, t1.best, `Target 1: ${(t1.near || {}).text || t1.lat + ', ' + t1.lon}`, false);
+  }
+  window.addEventListener('tw-tab', e => { if (e.detail === 'chase') chaseStart(); else chStop(); });
+  if (document.body.classList.contains('tC')) setTimeout(chaseStart, 0);
 
   // ---------- "Best time to..." planner ----------
   // Scores every hour of the week for an activity from the Timberwolf forecast (temps, dew point, wind, rain,

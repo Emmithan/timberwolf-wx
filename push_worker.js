@@ -82,7 +82,8 @@ export default {
       'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin'};
     const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json'}});
     if (req.method === 'OPTIONS') return new Response(null, {headers: cors});
-    const authed = env.PUSH_TOKEN && req.headers.get('Authorization') === `Bearer ${env.PUSH_TOKEN}`;
+    const tok = String(env.PUSH_TOKEN || '').trim().replace(/^PUSH_TOKEN\s*=\s*/, '');           // forgiving of stray spaces or a pasted label
+    const authed = tok && (req.headers.get('Authorization') || '').trim() === `Bearer ${tok}`;
     const body = async () => { const t = await req.text(); if (t.length > 4000) throw new Error('too big'); return JSON.parse(t || '{}'); };
     try {
       if (url.pathname === '/subscribe' && req.method === 'POST') {
@@ -106,7 +107,7 @@ export default {
       }
       if (url.pathname === '/watch' && req.method === 'GET') {
         const w = JSON.parse((await env.SUBS.get('watch')) || '{}');
-        return json({lookout: env.GH_TOKEN ? 'on' : 'GH_TOKEN secret missing', last_heartbeat: w.checked || null, active_alerts: w.active ?? null, last_sent: w.sent || null, error: w.error || null});
+        return json({lookout: env.GH_TOKEN ? 'on' : 'GH_TOKEN secret missing', push_token: env.PUSH_TOKEN ? 'set' : 'PUSH_TOKEN secret missing', last_heartbeat: w.checked || null, active_alerts: w.active ?? null, last_sent: w.sent || null, error: w.error || null});
       }
       if (url.pathname === '/unsubscribe' && req.method === 'POST') {
         const b = await body(); if (typeof b.endpoint !== 'string') return json({error: 'endpoint'}, 400);

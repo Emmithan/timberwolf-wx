@@ -28,6 +28,11 @@ DATA = ROOT / "data"
 LATEST = ROOT / ".latest_data"
 LIGHT = {"nws_forecast.json", "now_obs.json", "alerts_active.json", "alerts_state.json", "tw_forecasts.csv", "catchup_state.json", "spc_outlook.json", "sky_data.json"}
 MERGE = {"alerts_state.json", "tw_forecasts.csv"}
+LIGHT_DIRS = ("chase/",)            # whole folders the hourly run owns (Chase tab maps)
+
+
+def light(rel: str) -> bool:
+    return rel in LIGHT or rel.startswith(LIGHT_DIRS)
 
 
 def sh(*args, cwd=ROOT, check=True):
@@ -101,7 +106,7 @@ def pull():
         return
     n = 0
     for rel, p in files(LATEST).items():
-        if rel in LIGHT:
+        if light(rel):
             continue
         dst = DATA / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -120,9 +125,9 @@ def push(lane: str, run_id: str, label: str):
         if sha:
             mine, theirs = files(DATA), files(LATEST)
             for rel, p in mine.items():
-                if lane != "heavy" and rel not in LIGHT:
+                if lane != "heavy" and not light(rel):
                     continue
-                if keep_theirs_light and rel in LIGHT and rel not in MERGE and rel in theirs:
+                if keep_theirs_light and light(rel) and rel not in MERGE and rel in theirs:
                     continue
                 dst = LATEST / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +137,7 @@ def push(lane: str, run_id: str, label: str):
                     shutil.copy2(p, dst)
             if lane == "heavy":                # heavy runs also prune old charts and soundings
                 for rel, p in theirs.items():
-                    if rel not in mine and rel not in LIGHT:
+                    if rel not in mine and not light(rel):
                         p.unlink()
         sh("git", "checkout", "-q", "--orphan", f"save-{run_id}-{attempt}", cwd=target)
         sh("git", "add", "-A", cwd=target)
