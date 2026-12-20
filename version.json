@@ -1,6 +1,11 @@
 {
- "version": 17,
+ "version": 18,
  "notes": [
+  {
+   "v": 18,
+   "date": "2026-12-20",
+   "msg": "Chase tab"
+  },
   {
    "v": 17,
    "date": "2026-12-20",
