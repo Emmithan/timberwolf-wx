@@ -1,6 +1,11 @@
 {
- "version": 19,
+ "version": 20,
  "notes": [
+  {
+   "v": 20,
+   "date": "2026-12-20",
+   "msg": "Live chase map, satellite, obs, chase log"
+  },
   {
    "v": 19,
    "date": "2026-12-20",
