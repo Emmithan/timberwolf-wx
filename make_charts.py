@@ -3203,7 +3203,9 @@ const alertUnits = t => !isF || !t ? t : t
           if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(PUSHCFG.public_key)});
           const pl = pushPlaces(), pri = box.querySelector('[data-pri]').value || 'olathe', ico = (box.querySelector('[data-ico]:checked') || {}).dataset?.ico || 'white';
           const lang = window.TW_LANG === 'es' ? 'es' : 'en';
-          await post('/subscribe', {sub: sub.toJSON(), topics: t, places: pl, pri, ico, lang}); saved = {topics: t, on: true, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang}; LS('tw_push', saved);
+          const r = await post('/subscribe', {sub: sub.toJSON(), topics: t, places: pl, pri, ico, lang}); saved = {topics: t, on: true, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang, tSent: t.join(',')}; LS('tw_push', saved);
+          const kept = r && r.saved ? r.saved.topics : null, lost = kept ? t.filter(x => !kept.includes(x)) : [];
+          if (!r || !r.saved || lost.length) { msg = `⚠️ Saved, but the alert mailbox is running older code${lost.length ? ` and didn't keep: <b>${lost.join(', ')}</b>` : ''}. Paste the newest push_worker.js into Cloudflare, then tap Save again.`; chosen.splice(0, chosen.length, ...t); draw(); window.dispatchEvent(new Event('tw-push-changed')); return; }
           msg = '✅ Saved.'; chosen.splice(0, chosen.length, ...t); draw(); window.dispatchEvent(new Event('tw-push-changed')); }
         catch (e) { m(`Couldn't turn on alerts (${esc(e.message)}). Try again in a minute.`); } };
       const tb = box.querySelector('[data-test]'); if (tb) tb.onclick = () => { reg.showNotification(window.TW_LANG === 'es' ? '✅ Alerta de prueba de Timberwolf Wx' : '✅ Timberwolf Wx test alert', {body: window.TW_LANG === 'es' ? 'Así se ve una alerta en este dispositivo.' : 'This is what an alert looks like on this device.', icon: `icons/wolf-orange-${(box.querySelector('[data-ico]:checked') || {}).dataset?.ico || pushIco()}.png`, badge: 'icons/badge-96.png', tag: 'test'}); m('Sent: check your notifications.'); };
@@ -3216,8 +3218,9 @@ const alertUnits = t => !isF || !t ? t : t
     // keep the mailbox in sync: the browser may renew this device's push address, and saved cities change
     const resync = async () => { const s2 = LS('tw_push') || {}; sub = await reg.pushManager.getSubscription(); if (!sub || !s2.on || Notification.permission !== 'granted') return;
       const pl = pushPlaces(), pri = pushPri(), ico = pushIco(), lang = window.TW_LANG === 'es' ? 'es' : 'en';     // alerts follow the site's language
-      if (s2.ep === sub.endpoint && s2.pl === pl.join(';') && (s2.pri || 'olathe') === pri && s2.icoSent === ico && (s2.lg || 'en') === lang) return;
-      await post('/subscribe', {sub: sub.toJSON(), topics: s2.topics || chosen, places: pl, pri, ico, lang}); LS('tw_push', {...s2, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang}); };
+      if (s2.ep === sub.endpoint && s2.pl === pl.join(';') && (s2.pri || 'olathe') === pri && s2.icoSent === ico && (s2.lg || 'en') === lang && s2.tSent === (s2.topics || chosen).join(',')) return;
+      const r = await post('/subscribe', {sub: sub.toJSON(), topics: s2.topics || chosen, places: pl, pri, ico, lang});
+      LS('tw_push', {...s2, ep: sub.endpoint, pl: pl.join(';'), pri, ico, icoSent: ico, lg: lang, tSent: r && r.saved ? r.saved.topics.join(',') : ''}); };
     window.twPushResync = () => resync().then(() => { if (box.isConnected) draw(); window.dispatchEvent(new Event('tw-push-changed')); }).catch(() => { });
     resync().catch(() => { });
   }

@@ -1,6 +1,11 @@
 {
- "version": 15,
+ "version": 16,
  "notes": [
+  {
+   "v": 16,
+   "date": "2026-12-20",
+   "msg": "Alert mailbox checks"
+  },
   {
    "v": 15,
    "date": "2026-12-19",

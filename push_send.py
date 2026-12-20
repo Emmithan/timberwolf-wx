@@ -462,6 +462,10 @@ def do_banner(box, vapid, st) -> bool:
     for s in box.subs():
         if "banner" in s.get("t", []):
             groups[s.get("pri") or "olathe"] = groups.get(s.get("pri") or "olathe", 0) + 1
+    if not groups:
+        log.info("banner: no devices have the current conditions banner turned on")
+    else:
+        log.info("banner: %s", ", ".join(f"{n} device(s) for {place_label(p) if '|' in p else p}" for p, n in groups.items()))
     for pri in groups:
         try:
             got = banner_obs(pri)
@@ -516,6 +520,11 @@ def main(argv=None) -> int:
         st = box.state()
     except Exception as e:
         log.warning("couldn't reach the push mailbox: %s", e)
+        return 0
+    try:
+        log.info("push mailbox: %d device(s) signed up", len(box.subs()))
+    except Exception as e:
+        log.warning("couldn't read the device list from the push mailbox: %s", e)
         return 0
     changed = False
     for m in modes:

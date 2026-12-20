@@ -102,7 +102,7 @@ export default {
         if (!topics.length) { await env.SUBS.delete(key); return json({ok: true, removed: true}); }
         await env.SUBS.put(key, '1', {metadata: meta});
         try { await addZones(env, places); } catch (e) { }           // so the lookout watches these places too
-        return json({ok: true});
+        return json({ok: true, saved: {topics, places, pri, ico, lg}, version: 3});   // what was actually stored, so the app can check
       }
       if (url.pathname === '/watch' && req.method === 'GET') {
         const w = JSON.parse((await env.SUBS.get('watch')) || '{}');
