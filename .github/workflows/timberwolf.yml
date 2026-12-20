@@ -102,7 +102,7 @@ jobs:
           run spc_outlook.py
           run sky_data.py
           run push_send.py alerts outlook morning banner     # phone alerts + hourly conditions banner (does nothing until set up)
-          if [ "$LANE" = light ]; then run chase_data.py; fi  # Chase tab: HRRR parameter maps + today's targets
+          if [ "$LANE" = light ]; then run chase_data.py; run push_send.py chase; fi   # Chase tab: HRRR maps + targets (today, tomorrow), chase-day heads-up
           run tw_forecast.py
           # light (hourly) runs pick up any balloon/model data a heavy run saved while this one was going
           if [ "$LANE" = light ]; then run save_merge.py pull; fi

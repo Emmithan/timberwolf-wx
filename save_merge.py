@@ -28,7 +28,7 @@ DATA = ROOT / "data"
 LATEST = ROOT / ".latest_data"
 LIGHT = {"nws_forecast.json", "now_obs.json", "alerts_active.json", "alerts_state.json", "tw_forecasts.csv", "catchup_state.json", "spc_outlook.json", "sky_data.json"}
 MERGE = {"alerts_state.json", "tw_forecasts.csv"}
-LIGHT_DIRS = ("chase/",)            # whole folders the hourly run owns (Chase tab maps)
+LIGHT_DIRS = ("chase/", "chase2/")  # whole folders the hourly run owns (Chase tab maps: today, tomorrow)
 
 
 def light(rel: str) -> bool:

@@ -1,6 +1,11 @@
 {
- "version": 22,
+ "version": 23,
  "notes": [
+  {
+   "v": 23,
+   "date": "2026-12-20",
+   "msg": "Radar loop, velocity, lightning, SPC overlay, tomorrow's targets, chase alerts"
+  },
   {
    "v": 22,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 4,
    "date": "2026-12-17",
    "msg": "Snow season tracker"
-  },
-  {
-   "v": 3,
-   "date": "2026-12-17",
-   "msg": "Storm history"
   }
  ]
 }

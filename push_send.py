@@ -373,6 +373,76 @@ def outlook_one(box, vapid, st, days, place) -> bool:
     return changed
 
 
+# ---------- chase-day heads-up (storm chasers) ----------
+CHASE_WORTH = lambda t: t.get("kind") == "tornado" or (t.get("kind") == "supercell" and t.get("score", 0) >= 6)
+
+
+def chase_hours(t: dict, lang="en") -> str:
+    """'4-7 PM' / 'around 5 PM' in Central time (Spanish: '4-7 p. m.')."""
+    a, b = (datetime.fromisoformat(t[k].replace("Z", "+00:00")).astimezone(TZ) for k in ("from", "to"))
+    h = lambda d: d.strftime("%-I")
+    ap = lambda d: ("a. m." if d.hour < 12 else "p. m.") if lang == "es" else d.strftime("%p")
+    if a == b:
+        return (f"cerca de las {h(a)} {ap(a)}" if lang == "es" else f"around {h(a)} {ap(a)}")
+    return f"{h(a)}–{h(b)} {ap(b)}" if ap(a) == ap(b) else f"{h(a)} {ap(a)}–{h(b)} {ap(b)}"
+
+
+def chase_msg(meta: dict, when: str):
+    good = [t for t in meta.get("targets", []) if CHASE_WORTH(t)]
+    if not good:
+        return None
+    t = good[0]
+    nr = t.get("near") or {}
+    if nr.get("dir"):        # "33 mi ENE of Great Bend, KS"
+        where_en = f"{nr['mi']} mi {nr['dir']} of {nr['town']}"
+        where_es = f"a {nr['mi']} mi al {nr['dir'].replace('W', 'O')} de {nr['town']}"
+    elif nr.get("town"):
+        where_en, where_es = f"near {nr['town']}", f"cerca de {nr['town']}"
+    else:
+        where_en = where_es = f"{t['lat']}, {t['lon']}"
+    more = len(good) - 1
+    num = f"STP {t['stp']}" if t.get("kind") == "tornado" and t.get("stp") is not None else f"SCP {t.get('scp', t.get('score'))}"
+    storms_en = " HRRR fires storms nearby." if t.get("storms") else (" Watch the cap." if t.get("capped") else "")
+    storms_es = " El HRRR forma tormentas cerca." if t.get("storms") else (" Ojo con la capa de inversión." if t.get("capped") else "")
+    kind_en, kind_es = ("Tornado setup", "Ambiente para tornados") if t.get("kind") == "tornado" else ("Supercell setup", "Ambiente para supercélulas")
+    title = {"en": f"🎯 {'Chase day' if when == 'today' else 'Tomorrow could be a chase day'}: {where_en}",
+             "es": f"🎯 {'Día de caza' if when == 'today' else 'Mañana podría ser día de caza'}: {where_es}"}
+    body = {"en": f"{kind_en} ({num}), best {chase_hours(t)}.{storms_en}" + (f" {more} more target{'s' if more > 1 else ''}." if more else "") + " Open the Chase tab for maps.",
+            "es": f"{kind_es} ({num}), mejor {chase_hours(t, 'es').rstrip('.')}.{storms_es}" + (f" {more} objetivo{'s' if more > 1 else ''} más." if more else "") + " Abre la pestaña Caza para ver los mapas."}
+    return title, body
+
+
+def do_chase(box, vapid, st) -> bool:
+    """Once a day each: this morning's targets (7-11 AM) and tomorrow's (6-10 PM), only when there's a real setup."""
+    now = datetime.now(TZ)
+    jobs = []
+    if 7 <= now.hour < 11:
+        jobs.append(("today", HERE / "data" / "chase" / "meta.json", now.date()))
+    if 18 <= now.hour < 22:
+        jobs.append(("tomorrow", HERE / "data" / "chase2" / "meta.json", now.date() + timedelta(days=1)))
+    changed = False
+    for when, f, day in jobs:
+        key = ("c:" if when == "today" else "c2:") + day.isoformat()
+        if st.get(key):
+            continue
+        try:
+            meta = json.loads(f.read_text())
+        except Exception:
+            continue
+        win = meta.get("window") or []
+        if not win or datetime.fromisoformat(win[0].replace("Z", "+00:00")).astimezone(TZ).date() != day:
+            log.info("chase %s: maps aren't for %s yet", when, day)
+            continue
+        msg = chase_msg(meta, when)
+        if not msg:
+            log.info("chase %s: no real target, no heads-up", when)
+            continue
+        send(box, vapid, "chase", msg[0], msg[1], tag=f"chase-{day}", ttl=6 * 3600, url=SITE + "#chase")
+        st[key] = 1
+        changed = True
+    return changed
+
+
 # ---------- hourly current-conditions banner ----------
 KC_STATIONS = {"olathe": ("Olathe", "KOJC"), "gardner": ("Gardner", "KIXD")}
 
@@ -537,6 +607,8 @@ def main(argv=None) -> int:
                 changed |= do_outlook(box, vapid, st)
             elif m == "banner":
                 do_banner(box, vapid, st)
+            elif m == "chase":
+                changed |= do_chase(box, vapid, st)
             elif m == "test":
                 send(box, vapid, "test", {"en": "✅ Timberwolf Wx alerts are working", "es": "✅ Las alertas de Timberwolf Wx funcionan"},
                      {"en": "You'll get the alerts you picked on this device.", "es": "Recibirás en este dispositivo las alertas que elegiste."}, tag="test", ttl=600)
@@ -546,6 +618,8 @@ def main(argv=None) -> int:
         week = time.time() - 7 * 86400
         st = {k: v for k, v in st.items() if not (k.startswith("a:") and isinstance(v, int) and v < week)}
         st = {k: v for k, v in st.items() if not k.startswith("o:") or k[2:12] >= (datetime.now(TZ).date() - timedelta(days=3)).isoformat()}
+        old = (datetime.now(TZ).date() - timedelta(days=3)).isoformat()
+        st = {k: v for k, v in st.items() if not (k.startswith(("c:", "c2:")) and k.split(":", 1)[1] < old)}
         try:
             box.save(st)
         except Exception as e:

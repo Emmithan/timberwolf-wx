@@ -6,6 +6,7 @@ and "today's target" areas.
 Runs every hour in the cloud (light lane). Takes the newest HRRR run that already reaches 18 hours,
 downloads only the fields it needs (Herbie byte ranges), and writes into data/chase/:
 
+  (data/chase2/: the same for tomorrow's chase hours, from the newest 00/06/12/18Z run, which reach 48 hours)
   meta.json        run time, forecast hours, the grid, how to decode each field, and the targets
   <field>.png      one grayscale image per field: every forecast hour stacked top to bottom
                    (pixel value -> real value: o + s * value; 255 = no data)
@@ -33,14 +34,16 @@ import numpy as np
 
 log = logging.getLogger("chase_data")
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "data" / "chase"
+OUT = HERE / "data" / "chase"           # today (newest hourly run, 0-18 h)
+OUT2 = HERE / "data" / "chase2"         # tomorrow (newest 48 h run)
 TOWNS = HERE / "chase_towns.json"
 
 # Plains + Midwest, 0.125 degree grid (about 14 km), north row first
 LAT_N, LAT_S, LON_W, LON_E, D = 49.5, 26.0, -106.0, -82.0, 0.125
 NY, NX = int(round((LAT_N - LAT_S) / D)) + 1, int(round((LON_E - LON_W) / D)) + 1
 FXX = list(range(0, 19))
-BUDGET_S = float(os.environ.get("TW_CHASE_BUDGET", 540))      # stop adding hours after this long
+BUDGET_S = float(os.environ.get("TW_CHASE_BUDGET", 480))      # today: stop adding hours after this long
+BUDGET2_S = float(os.environ.get("TW_CHASE_BUDGET2", 360))    # tomorrow
 KT = 1.943844
 
 # HRRR wrfsfc fields (searched in Herbie's inventory, in file order)
@@ -408,32 +411,28 @@ def encode(stack: dict, out: Path):
         Image.fromarray(b.reshape(-1, NX)).save(out / f"{k}.png")
 
 
-def main(argv=None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+def build(run: datetime, fxx: list[int], out: Path, budget_s: float, day: str) -> bool:
+    """Download, derive, rank targets and write one set of maps (today or tomorrow) into out/. Keeps the old set on failure."""
     t0 = time.time()
-    run = pick_run()
-    if not run:
-        log.warning("no HRRR run with an 18-hour forecast found; keeping the previous chase maps")
-        return 0
-    if (OUT / "meta.json").exists():
+    if (out / "meta.json").exists():
         try:
-            old = json.loads((OUT / "meta.json").read_text())
-            if old.get("run") == run.strftime("%Y-%m-%dT%H:%MZ") and old.get("hours") and len(old["hours"]) == len(FXX):
-                log.info("chase maps already made from the %sZ HRRR run", run.strftime("%H"))
-                return 0
+            old = json.loads((out / "meta.json").read_text())
+            if old.get("run") == run.strftime("%Y-%m-%dT%H:%MZ") and [h["f"] for h in old.get("hours", [])] == fxx:
+                log.info("%s: chase maps already made from the %s HRRR run", day, run.strftime("%d/%HZ"))
+                return True
         except Exception:
             pass
-    log.info("HRRR %s: downloading %d forecast hours", run.strftime("%Y-%m-%d %HZ"), len(FXX))
+    log.info("%s: HRRR %s, downloading %d forecast hours (f%02d-f%02d)", day, run.strftime("%Y-%m-%d %HZ"), len(fxx), fxx[0], fxx[-1])
     tmp = Path(tempfile.mkdtemp(prefix="chase_"))
     hours, sampler, info0 = {}, None, None
     try:
         ex = ThreadPoolExecutor(max_workers=4)
-        futs = {f: ex.submit(download, run, f, tmp) for f in FXX}
+        futs = {f: ex.submit(download, run, f, tmp) for f in fxx}
         try:
-            for f in FXX:                                  # process in order so a time-out keeps hours 0..N
-                left = BUDGET_S - (time.time() - t0)
+            for f in fxx:                                  # process in order so a time-out keeps the first hours
+                left = budget_s - (time.time() - t0)
                 if left <= 0:
-                    log.warning("time budget used up at f%02d; publishing the hours done so far", f)
+                    log.warning("%s: time budget used up at f%02d; publishing the hours done so far", day, f)
                     break
                 try:
                     path, names = futs[f].result(timeout=left)
@@ -443,7 +442,7 @@ def main(argv=None) -> int:
                     info = {**info0, "uvrel": info.get("uvrel", {})}
                     hours[f] = derive(sample(raw, sampler, info))
                     missing = [k for k in RAW if k not in raw]
-                    if missing and f in (0, 1):
+                    if missing and f == fxx[0]:
                         log.info("f%02d: HRRR file had no %s", f, ", ".join(missing))
                     path.unlink(missing_ok=True)
                 except Exception as exc:
@@ -455,34 +454,73 @@ def main(argv=None) -> int:
         shutil.rmtree(tmp, ignore_errors=True)
     done = sorted(hours)
     if len(done) < 4:
-        log.warning("only %d forecast hours worked; keeping the previous chase maps", len(done))
-        return 0
+        log.warning("%s: only %d forecast hours worked; keeping the previous chase maps", day, len(done))
+        return False
     keys = sorted(set.union(*(set(hours[f]) for f in done)))          # a field missing in one hour (e.g. UH at f00) stays, blank there
     blank = np.full((NY, NX), np.nan, dtype=np.float32)
     stack = {k: np.stack([hours[f].get(k, blank) for f in done]) for k in keys}
     valids = [run + timedelta(hours=f) for f in done]
-    towns = load_towns()
-    tg = find_targets(stack, valids, towns, done)
+    tg = find_targets(stack, valids, load_towns(), done)
 
-    new = OUT.with_name("chase_new")
+    new = out.with_name(out.name + "_new")
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir(parents=True)
     encode(stack, new)
     meta = {
-        "model": "HRRR", "run": run.strftime("%Y-%m-%dT%H:%MZ"), "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "model": "HRRR", "day": day, "run": run.strftime("%Y-%m-%dT%H:%MZ"), "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "grid": {"lat_n": LAT_N, "lon_w": LON_W, "d": D, "nx": NX, "ny": NY},
         "hours": [{"f": f, "valid": (run + timedelta(hours=f)).strftime("%Y-%m-%dT%H:%MZ")} for f in done],
         "fields": {k: {"o": FIELDS[k][0], "s": FIELDS[k][1], "u": FIELDS[k][2], "name": FIELDS[k][3]} for k in keys if k in FIELDS},
         **tg,
     }
     (new / "meta.json").write_text(json.dumps(meta, separators=(",", ":")))
-    shutil.rmtree(OUT, ignore_errors=True)
-    new.rename(OUT)
-    size = sum(p.stat().st_size for p in OUT.iterdir()) / 1e6
-    log.info("chase maps: %d fields x %d hours (%.1f MB), %d target(s), %.0f s",
-             len(meta["fields"]), len(done), size, len(tg["targets"]), time.time() - t0)
+    shutil.rmtree(out, ignore_errors=True)
+    new.rename(out)
+    size = sum(p.stat().st_size for p in out.iterdir()) / 1e6
+    log.info("%s chase maps: %d fields x %d hours (%.1f MB), %d target(s), %.0f s",
+             day, len(meta["fields"]), len(done), size, len(tg["targets"]), time.time() - t0)
     for p in tg["targets"]:
         log.info("  target: %s (%s, score %s)", (p.get("near") or {}).get("text", f"{p['lat']},{p['lon']}"), p["kind"], p["score"])
+    return True
+
+
+def tomorrow_plan(now: datetime | None = None):
+    """Newest 00/06/12/18Z HRRR run (these go to 48 h) that's posted, and its forecast hours covering tomorrow 11 AM-11 PM Central."""
+    from zoneinfo import ZoneInfo
+    ct = ZoneInfo("America/Chicago")
+    now = now or datetime.now(timezone.utc)
+    day = (now.astimezone(ct) + timedelta(days=1)).date()
+    first = datetime(day.year, day.month, day.day, 11, tzinfo=ct).astimezone(timezone.utc)
+    syn = now.replace(minute=0, second=0, microsecond=0)
+    syn -= timedelta(hours=syn.hour % 6)
+    for back in range(0, 4):
+        run = syn - timedelta(hours=6 * back)
+        fxx = [f for f in (int((first - run).total_seconds() // 3600) + k for k in range(13)) if 0 <= f <= 48]
+        if len(fxx) < 6:
+            continue
+        try:
+            H = herbie(run, fxx[-1])
+            if H.grib and H.idx:
+                return run, fxx
+        except Exception as exc:
+            log.debug("run %s not ready: %s", run, exc)
+    return None, []
+
+
+def main(argv=None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    t0 = time.time()
+    run = pick_run()
+    if run:
+        build(run, FXX, OUT, BUDGET_S, "today")
+    else:
+        log.warning("no HRRR run with an 18-hour forecast found; keeping the previous chase maps")
+    # tomorrow: rebuilt only when a new 6-hourly run is out (4 times a day)
+    run2, fxx2 = tomorrow_plan()
+    if run2:
+        build(run2, fxx2, OUT2, BUDGET2_S, "tomorrow")
+    else:
+        log.info("tomorrow: no 48-hour HRRR run posted yet; keeping the previous tomorrow maps")
     return 0
 
 

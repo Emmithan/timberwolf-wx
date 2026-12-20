@@ -3209,7 +3209,8 @@ const alertUnits = t => !isF || !t ? t : t
   const PUSHCFG = __PUSHCFG__;
   const PUSH_TOPICS = [['warnings', '🌪️ Warnings', 'tornado, severe storm, flash flood, winter storm, blizzard, ice'], ['watches', '🔶 Watches & advisories', 'tornado/severe watches, winter weather, wind chill, heat'],
     ['morning', '☀️ Morning briefing', 'one message around 6–7 AM'], ['outlook', '⛈️ Storm outlook heads-up', 'when severe storms are a level 2+ risk today or tomorrow'],
-    ['banner', '📊 Current conditions banner', 'temperature, wind and humidity for your primary location, quietly updated every hour']];
+    ['banner', '📊 Current conditions banner', 'temperature, wind and humidity for your primary location, quietly updated every hour'],
+    ['chase', '🎯 Chase-day heads-up', "for storm chasers: today's target around 7-10 AM, tomorrow's around 6-9 PM, only when there's a real setup in the Plains or Midwest"]];
   // Olathe & Gardner plus up to 5 saved cities, as 'Name|lat,lon'
   const pushKey = p => `${String(p.name).split(',')[0].replace(/[^\p{L}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'City'}|${(+p.lat).toFixed(3)},${(+p.lon).toFixed(3)}`;
   const pushPlaces = () => ['kc', ...places.slice(0, 5).map(pushKey)];
@@ -3300,7 +3301,7 @@ const alertUnits = t => !isF || !t ? t : t
   // ---------- Chase tab: target finder, HRRR parameter maps, tap-anywhere forecast sounding ----------
   // chase/meta.json + chase/<field>.png are made every hour by the cloud (chase_data.py) from the newest HRRR run.
   // Each PNG holds every forecast hour of one field, stacked top to bottom; pixel -> value = o + s * pixel, 255 = no data.
-  const CH = {meta: null, img: {}, h: 0, field: 'stp', vec: 'sm', map: null, layer: null, vlayer: null, cur: null, vdat: null, play: null,
+  const CH = {day: 'today', metas: {}, spcOn: true, spcLayer: null, meta: null, img: {}, h: 0, field: 'stp', vec: 'sm', map: null, layer: null, vlayer: null, cur: null, vdat: null, play: null,
     origin: null, started: false, marks: [], snd: null, sndJ: new Map(), popupAt: null};
   const CH_F = {
     stp: {g: 'Composite', label: 'STP: tornado ingredients', vec: 'sm', stops: [[0.3, '#1c7ed6', 0], [0.5, '#4dabf7', .55], [1, '#51cf66', .7], [2, '#ffd43b', .75], [4, '#ff922b', .8], [6, '#f03e3e', .85], [10, '#cc5de8', .9]]},
@@ -3344,7 +3345,7 @@ const alertUnits = t => !isF || !t ? t : t
   async function chImg(k) {
     if (CH.img[k]) return CH.img[k];
     const p = (async () => {
-      const r = await tfetch(`chase/${k}.png?r=${encodeURIComponent(CH.meta.run)}`, {}, 45000); if (!r.ok) throw new Error(`map file ${r.status}`);
+      const r = await tfetch(`${CH.day === 'tomorrow' ? 'chase2' : 'chase'}/${k}.png?r=${encodeURIComponent(CH.meta.run)}`, {}, 45000); if (!r.ok) throw new Error(`map file ${r.status}`);
       const blob = await r.blob(); let src;
       if (window.createImageBitmap) { try { src = await createImageBitmap(blob, {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); } catch (e) { src = await createImageBitmap(blob); } }
       else src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('bad image')); im.src = URL.createObjectURL(blob); });
@@ -3442,26 +3443,29 @@ const alertUnits = t => !isF || !t ? t : t
   function chBuildMap() {
     const box = $('chMaps'), m = CH.meta, groups = {};
     Object.keys(CH_F).filter(k => m.fields[k]).forEach(k => (groups[CH_F[k].g] = groups[CH_F[k].g] || []).push(k));
-    box.innerHTML = `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
+    box.innerHTML = chDaySwitch() + `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
       <div class="simbar" style="flex-wrap:wrap"><select id="chField">${Object.entries(groups).map(([gname, ks]) => `<optgroup label="${gname}">${ks.map(k => `<option value="${k}">${esc(CH_F[k].label)}</option>`).join('')}</optgroup>`).join('')}</select>
+        <button class="btn${CH.spcOn ? ' on' : ''}" id="chSpcBtn">⛈️ SPC risk</button>
         <select id="chVec">${Object.entries(CH_VEC).filter(([k]) => k === 'none' || m.fields[k + '_u']).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
       <div id="chMap" style="height:min(560px,62vh);border-radius:10px;border:1px solid var(--line)"></div>
       <div class="simbar" style="margin-top:10px;flex-wrap:nowrap"><button class="btn" id="chPrev" aria-label="Previous hour">◀</button><button class="btn" id="chPlay" aria-label="Play">▶</button><button class="btn" id="chNext" aria-label="Next hour">▶|</button>
         <input type="range" id="chSlide" min="0" max="${m.hours.length - 1}" step="1" style="flex:1;min-width:80px"></div>
       <div id="chTime" style="margin-top:2px"></div>
       <div id="chLegend" class="muted" style="font-size:12px;margin-top:8px;line-height:1.9"></div>
-      <div id="chNote" class="muted" style="font-size:12px"></div>
+      <div id="chNote" class="muted" style="font-size:12px"></div><div id="chSpcNote" class="muted" style="font-size:12px"></div>
       <div class="muted" style="font-size:12px;margin-top:6px">Tap anywhere for the numbers there and a forecast sounding. HRRR ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} run (${m.run.slice(11, 13)}Z) · about 14 km grid ·
         STP and SCP are the fixed-layer versions. Arrows: ${esc(CH_VEC.sm.toLowerCase())} / shear point where they go; barbs show where wind comes from (kt).</div>`;
     const map = CH.map = L.map('chMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 10, maxBounds: [[20, -115], [55, -72]], maxBoundsViscosity: 0.8});
     map.fitBounds([[31.5, -103.5], [46, -87]]);
     L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map);
-    [['chFill', 380], ['chVecs', 430], ['labels', 650], ['chMarks', 660]].forEach(([p, z]) => { map.createPane(p); map.getPane(p).style.zIndex = z; if (p !== 'chMarks') map.getPane(p).style.pointerEvents = 'none'; });
+    [['chFill', 380], ['chVecs', 430], ['chSpc', 440], ['labels', 650], ['chMarks', 660]].forEach(([p, z]) => { map.createPane(p); map.getPane(p).style.zIndex = z; if (p !== 'chMarks') map.getPane(p).style.pointerEvents = 'none'; });
     L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
     const Grid = fn => L.GridLayer.extend({createTile(c) { const t = document.createElement('canvas'); t.width = t.height = 256; fn(t, c); return t; }});
     CH.layer = new (Grid(chDrawTile))({pane: 'chFill', opacity: 0.85, updateWhenZooming: false}).addTo(map);
     CH.vlayer = new (Grid(chDrawVec))({pane: 'chVecs', updateWhenZooming: false}).addTo(map);
     map.on('click', e => chPopup(e.latlng)); map.on('popupclose', () => { CH.popupAt = null; });
+    chWireSwitch(box);
+    $('chSpcBtn').onclick = () => { CH.spcOn = !CH.spcOn; $('chSpcBtn').classList.toggle('on', CH.spcOn); chSpc(); };
     $('chQuick').querySelectorAll('[data-k]').forEach(b => b.onclick = () => chSetField(b.dataset.k));
     $('chField').onchange = e => chSetField(e.target.value);
     $('chVec').onchange = e => { e.target.dataset.user = '1'; chSetVec(e.target.value); };
@@ -3469,7 +3473,7 @@ const alertUnits = t => !isF || !t ? t : t
     $('chPrev').onclick = () => { chStop(); chSetHour(CH.h - 1); }; $('chNext').onclick = () => { chStop(); chSetHour(CH.h + 1); };
     $('chPlay').onclick = () => { if (CH.play) return chStop(); $('chPlay').textContent = '⏸';
       CH.play = setInterval(() => chSetHour(CH.h + 1 >= CH.meta.hours.length ? 0 : CH.h + 1), 650); };
-    chMarks();
+    chMarks(); chSpc();
   }
   function chMarks() {
     CH.marks.forEach(x => x.remove()); CH.marks = []; if (!CH.map) return;
@@ -3484,6 +3488,40 @@ const alertUnits = t => !isF || !t ? t : t
   function chOriginDefault() {
     const act = LS('tw_active'), p = places.find(q => q.id === act);
     return p ? {name: String(p.name).split(',')[0], lat: +p.lat, lon: +p.lon} : {name: 'Olathe', lat: 38.8814, lon: -94.8191};
+  }
+  const chDaySwitch = () => `<div class="simbar" style="margin-bottom:8px"><span class="seg" data-chday>${[['today', 'Today'], ['tomorrow', 'Tomorrow']]
+    .map(([d, t]) => `<button data-d="${d}" class="${CH.day === d ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
+  const chWireSwitch = box => box.querySelectorAll('[data-chday] [data-d]').forEach(b => b.onclick = () => chSwitch(b.dataset.d));
+  async function chLoadMeta(day) {
+    if (CH.metas[day] && Date.now() - CH.metas[day].t < 10 * 60e3) return CH.metas[day].m;
+    const r = await tfetch(`${day === 'tomorrow' ? 'chase2' : 'chase'}/meta.json?t=${Math.floor(Date.now() / 120e3)}`, {cache: 'no-store'}, 20000);
+    if (!r.ok) throw new Error(r.status === 404 ? 'not made yet' : `status ${r.status}`); const m = await r.json(); CH.metas[day] = {t: Date.now(), m}; return m;
+  }
+  async function chSwitch(day) {
+    if (day === CH.day && CH.meta) return; let m;
+    try { m = await chLoadMeta(day); }
+    catch (e) { alert(day === 'tomorrow' ? `Tomorrow's chase maps aren't ready yet (${e.message}). They come from the HRRR's 48-hour runs, made 4 times a day.` : `Couldn't load today's chase maps (${e.message}).`); return; }
+    chStop(); CH.day = day; CH.meta = m; CH.img = {}; CH.cur = null; CH.vdat = null; CH.popupAt = null;
+    if (CH.map) { CH.map.remove(); CH.map = null; CH.spcLayer = null; CH.marks = []; }
+    const t1 = (m.targets || [])[0], now = Date.now();
+    CH.h = day === 'tomorrow' ? Math.max(0, t1 ? m.hours.findIndex(h => h.valid === t1.best) : m.hours.findIndex(h => Date.parse(h.valid) >= Date.parse((m.window || [m.hours[0].valid])[0])))
+      : Math.max(0, m.hours.findIndex(h => Date.parse(h.valid) >= now - 30 * 60e3));
+    chTargets(); chBuildMap(); chTimeLabel(); chSetField(m.fields[CH.field] ? CH.field : m.fields.stp ? 'stp' : Object.keys(m.fields)[0]);
+    ['mlcape', 'srh1', 'shr6', 'scp'].forEach(k => { if (m.fields[k]) chImg(k).catch(() => { }); });
+    if (t1) chSounding(t1.lat, t1.lon, t1.best, `${day === 'tomorrow' ? 'Tomorrow, target' : 'Target'} 1: ${(t1.near || {}).text || t1.lat + ', ' + t1.lon}`, false);
+  }
+  // SPC risk outlines over the HRRR maps (day 1 for today's maps, day 2 for tomorrow's)
+  async function chSpc() {
+    if (!CH.map) return; if (CH.spcLayer) { CH.spcLayer.remove(); CH.spcLayer = null; }
+    const note = $('chSpcNote'); if (!CH.spcOn) { if (note) note.textContent = ''; return; }
+    let j; try { j = await spcData(); } catch (e) { if (note) note.textContent = `SPC outlook didn't load (${e.message}).`; return; }
+    const d = (j.days || {})[CH.day === 'tomorrow' ? '2' : '1'] || {}, fs = (d.cat || []).filter(f => SPC_CAT[f.p.LABEL] && SPC_CAT[f.p.LABEL].n >= 1).sort((a, b) => SPC_CAT[a.p.LABEL].n - SPC_CAT[b.p.LABEL].n);
+    if (!CH.map) return; const grp = L.layerGroup();
+    fs.forEach(f => { const c = SPC_CAT[f.p.LABEL];
+      L.geoJSON(f.g, {pane: 'chSpc', interactive: false, style: {color: '#0f1720', weight: 5, opacity: 0.55, fill: false}}).addTo(grp);
+      L.geoJSON(f.g, {pane: 'chSpc', interactive: false, style: {color: c.c, weight: 2.5, opacity: 1, fill: false}}).addTo(grp); });
+    CH.spcLayer = grp.addTo(CH.map);
+    if (note) note.innerHTML = fs.length ? `SPC Day ${CH.day === 'tomorrow' ? 2 : 1} outlook outlines: ${[...new Set(fs.map(f => f.p.LABEL))].map(l => `<b style="color:${SPC_CAT[l].c}">${SPC_CAT[l].name}</b>`).join(' · ')}` : `SPC Day ${CH.day === 'tomorrow' ? 2 : 1}: no severe risk areas.`;
   }
   function chTargets() {
     const box = $('chTarget'), m = CH.meta, o = CH.origin || (CH.origin = chOriginDefault());
@@ -3505,11 +3543,13 @@ const alertUnits = t => !isF || !t ? t : t
         <div class="muted" style="font-size:13px;margin-bottom:8px">${Math.round(mi)} mi from ${esc(o.name)} · about ${chDrive(mi)} drive (straight-line estimate)</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${i}">🗺️ Show on map</button><button class="btn" data-snd="${i}">📈 Sounding</button>
           <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lon}&destination=${t.lat},${t.lon}">🧭 Directions</a></div></div>`; };
-    box.innerHTML = `${age > 5 ? `<div class="muted" style="margin-bottom:8px;color:#ffb347">⚠️ These are from an older HRRR run (${Math.round(age)} hours ago); the cloud may have had trouble downloading newer ones.</div>` : ''}
+    box.innerHTML = chDaySwitch() + `${age > (CH.day === 'tomorrow' ? 11 : 5) ? `<div class="muted" style="margin-bottom:8px;color:#ffb347">⚠️ These are from an older HRRR run (${Math.round(age)} hours ago); the cloud may have had trouble downloading newer ones.</div>` : ''}
       <div class="muted" style="margin-bottom:10px">Where the HRRR puts the best ingredients for tornadoes (STP) or supercells (SCP) during chase hours, ${win}, across the Plains and Midwest.</div>
+      ${CH.day === 'tomorrow' ? `<div class="muted" style="font-size:12px;margin:-4px 0 10px">Tomorrow's guidance comes from the ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} HRRR run (a day ahead: expect the target to shift).</div>` : ''}
       ${(m.targets || []).length ? m.targets.map(card).join('') : `<div style="font-size:16px;margin-bottom:8px">😴 ${esc(m.note || 'No clear target today.')}</div>`}
       <div class="simbar" style="margin-top:6px"><span class="muted">Distances from <b style="color:var(--text)">${esc(o.name)}</b></span> <button class="btn" id="chGps">📍 Use my location</button></div>
       <div class="muted" style="font-size:12px;margin-top:6px">Model guidance, not a forecast of where storms will be: storms often form along boundaries the model misses. Check SPC outlooks and mesoscale discussions, follow National Weather Service warnings, and never drive into a storm's core or flooded roads.</div>`;
+    chWireSwitch(box);
     box.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const t = m.targets[+b.dataset.show]; chSetHour(Math.max(0, m.hours.findIndex(h => h.valid === t.best)));
       if (t.kind === 'tornado') chSetField('stp'); else chSetField('scp');
       CH.map.setView([t.lat, t.lon], 7); $('chMaps').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => chPopup(L.latLng(t.lat, t.lon)), 500); });
@@ -3579,14 +3619,11 @@ const alertUnits = t => !isF || !t ? t : t
   // ---- start (first time the Chase tab opens) ----
   async function chaseStart() {
     if (CH.started) { if (CH.map) setTimeout(() => CH.map.invalidateSize(), 60); return; } CH.started = true;
-    try { const r = await tfetch(`chase/meta.json?t=${Math.floor(Date.now() / 120e3)}`, {cache: 'no-store'}, 20000); if (!r.ok) throw new Error(r.status === 404 ? 'not made yet' : `status ${r.status}`); CH.meta = await r.json(); }
+    try { CH.meta = await chLoadMeta('today'); }
     catch (e) { CH.started = false;
       const msg = `<div class="muted">The chase maps aren't available yet (${esc(e.message)}). The cloud makes them from each new HRRR run, every hour. <a href="#" data-retry style="color:#74c0fc">Try again</a></div>`;
       ['chTarget', 'chMaps'].forEach(id => { $(id).innerHTML = msg; $(id).querySelector('[data-retry]').onclick = ev => { ev.preventDefault(); chaseStart(); }; }); return; }
-    const now = Date.now(); CH.h = Math.max(0, CH.meta.hours.findIndex(h => Date.parse(h.valid) >= now - 30 * 60e3));
-    chTargets(); chBuildMap(); chTimeLabel(); chSetField(CH.meta.fields.stp ? 'stp' : Object.keys(CH.meta.fields)[0]);
-    ['mlcape', 'srh1', 'shr6', 'scp'].forEach(k => { if (CH.meta.fields[k]) chImg(k).catch(() => { }); });     // warm up for the tap popup
-    const t1 = (CH.meta.targets || [])[0]; if (t1) chSounding(t1.lat, t1.lon, t1.best, `Target 1: ${(t1.near || {}).text || t1.lat + ', ' + t1.lon}`, false);
+    const m = CH.meta; CH.meta = null; await chSwitch('today').catch(() => { }); if (!CH.meta) CH.meta = m;
   }
   window.addEventListener('tw-tab', e => { if (e.detail === 'chase') chaseStart(); else chStop(); });
   if (document.body.classList.contains('tC')) setTimeout(chaseStart, 0);
@@ -3596,7 +3633,7 @@ const alertUnits = t => !isF || !t ? t : t
   // Everything here loads straight from the source in the browser while the Chase tab is open:
   // NWS alerts (api.weather.gov), SPC watches / mesoscale discussions / storm reports / station obs (Iowa Environmental
   // Mesonet API), NEXRAD mosaic tiles (IEM), GOES-East imagery (NASA GIBS).
-  const LIVE = {satPick: 'auto', obsSel: {}, map: null, on: {radar: true, warn: true, watch: true, md: true, lsr: true, sat: false, obs: false}, lsrHours: 3, gps: null, watchId: null,
+  const LIVE = {satPick: 'auto', obsSel: {}, loop: null, vel: null, ltgUrl: 0, map: null, on: {radar: true, vel: false, ltg: false, warn: true, watch: true, md: true, lsr: true, sat: false, obs: false}, lsrHours: 3, gps: null, watchId: null,
     follow: false, g: {}, data: {}, last: {}, timer: null, started: false, obs: {}, obsT: {}, logLayer: null, wake: null};
   const LV_SPEED = 45;     // chaser speed (mph, straight line) for intercept estimates
   const IEM_API = 'https://mesonet.agron.iastate.edu/api/1/';
@@ -3757,10 +3794,63 @@ const alertUnits = t => !isF || !t ? t : t
       if (o.k != null && o.r != null) barb(g, x, y, o.r, o.k, light ? '#111' : '#f1f3f5'); else { g.fillStyle = light ? '#111' : '#f1f3f5'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
       g.shadowBlur = 0; });
   }
+  // WSR-88D sites across the Plains and Midwest (IEM uses the 3-letter id)
+  const NEXRAD = {AMA: [35.233, -101.709], LBB: [33.654, -101.814], MAF: [31.943, -102.189], SJT: [31.371, -100.492], DYX: [32.538, -99.254], FWS: [32.573, -97.303],
+    GRK: [30.722, -97.383], EWX: [29.704, -98.029], HGX: [29.472, -95.079], CRP: [27.784, -97.511], BRO: [25.916, -97.419], DFX: [29.273, -100.281], EPZ: [31.873, -106.698],
+    SHV: [32.451, -93.841], LCH: [30.125, -93.216], POE: [31.155, -92.976], LIX: [30.337, -89.826], FDR: [34.362, -98.977], TLX: [35.333, -97.278], INX: [36.175, -95.565],
+    VNX: [36.741, -98.128], SRX: [35.290, -94.362], DDC: [37.761, -99.969], GLD: [39.367, -101.700], ICT: [37.654, -97.443], TWX: [38.997, -96.232], EAX: [38.810, -94.264],
+    LNX: [41.958, -100.576], UEX: [40.321, -98.442], OAX: [41.320, -96.367], ABR: [45.456, -98.413], UDX: [44.125, -102.830], FSD: [43.588, -96.729], BIS: [46.771, -100.761],
+    MVX: [47.528, -97.326], MBX: [48.393, -100.864], FTG: [39.787, -104.546], PUX: [38.459, -104.181], CYS: [41.152, -104.806], ABX: [35.150, -106.824], FDX: [34.634, -103.619],
+    MPX: [44.849, -93.566], DLH: [46.837, -92.210], DMX: [41.731, -93.723], DVN: [41.612, -90.581], SGF: [37.235, -93.400], LSX: [38.699, -90.683], LZK: [34.836, -92.262],
+    ILX: [40.150, -89.337], LOT: [41.605, -88.085], ARX: [43.823, -91.191], MKX: [42.968, -88.551], GRB: [44.499, -88.111], IND: [39.707, -86.280], IWX: [41.359, -85.700],
+    VWX: [38.260, -87.725], PAH: [37.068, -88.772], LVX: [37.975, -85.944], HPX: [36.737, -87.285], NQA: [35.345, -89.873], OHX: [36.247, -86.563], DGX: [32.280, -89.984],
+    GWX: [33.897, -88.329], BMX: [33.172, -86.770], HTX: [34.931, -86.084], ILN: [39.420, -83.822], DTX: [42.700, -83.472], GRR: [42.894, -85.545], BLX: [45.854, -108.607], GGW: [48.206, -106.625]};
+  const lvNearRadar = () => { const c = LIVE.map.getCenter(); let best = null, bd = 1e9;
+    Object.entries(NEXRAD).forEach(([id, p]) => { const d = lvMi([c.lat, c.lng], p); if (d < bd) { bd = d; best = id; } }); return best; };
+  const IEM_RAW = 'https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/';
+  const lvStamp = ms => new Date(ms).toISOString().replace(/[-:T]/g, '').slice(0, 12);
+  // radar loop: the last hour of the national mosaic in 10-minute steps
+  function lvLoopStart() {
+    lvLoopStop(); const latest = Math.floor((Date.now() - 7 * 60e3) / 300e3) * 300e3, frames = [];
+    for (let m = 60; m >= 0; m -= 10) { const ms = latest - m * 60e3;
+      frames.push({ms, l: L.tileLayer(`${IEM_RAW}ridge::USCOMP-N0Q-${lvStamp(ms)}/{z}/{x}/{y}.png`, {pane: 'lvRadar', opacity: 0, maxNativeZoom: 10, maxZoom: 12}).addTo(LIVE.map)}); }
+    if (LIVE.g.radar) LIVE.g.radar.setOpacity(0);
+    let i = 0, hold = 0; const show = () => { frames.forEach((f, k) => f.l.setOpacity(k === i ? 0.72 : 0));
+      const t = $('lvLoopT'); if (t) t.textContent = `Radar ${chT(new Date(frames[i].ms).toISOString(), {hour: 'numeric', minute: '2-digit'})}${i === frames.length - 1 ? ' (latest)' : ''}`; };
+    show(); LIVE.loop = {frames, timer: setInterval(() => { if (i === frames.length - 1 && hold++ < 2) return; hold = 0; i = (i + 1) % frames.length; show(); }, 650)};
+    const b = $('lvLoop'); if (b) { b.textContent = '⏸ Loop'; b.classList.add('on'); }
+  }
+  function lvLoopStop() {
+    if (!LIVE.loop) return; clearInterval(LIVE.loop.timer); LIVE.loop.frames.forEach(f => f.l.remove()); LIVE.loop = null;
+    if (LIVE.g.radar) LIVE.g.radar.setOpacity(0.72); const t = $('lvLoopT'); if (t) t.textContent = '';
+    const b = $('lvLoop'); if (b) { b.textContent = '▶ Loop'; b.classList.remove('on'); }
+  }
+  // single-radar base velocity from the site nearest the middle of the map (green = toward the radar, red = away)
+  function lvVel() {
+    const want = LIVE.on.vel ? lvNearRadar() : null;
+    if (LIVE.vel && LIVE.vel.id === want && Date.now() - LIVE.vel.t < 5 * 60e3) return;
+    if (LIVE.vel) { LIVE.vel.l.remove(); LIVE.vel.m.remove(); LIVE.vel = null; }
+    if (!want) { const n = $('lvVelNote'); if (n) n.textContent = ''; return; }
+    const l = L.tileLayer(`${IEM_TMS}ridge::${want}-N0U-0/{z}/{x}/{y}.png?_=${Math.floor(Date.now() / 300e3)}`, {pane: 'lvRadar', opacity: 0.85, maxNativeZoom: 10, maxZoom: 12}).addTo(LIVE.map);
+    const m = L.circleMarker(NEXRAD[want], {pane: 'lvMe', radius: 5, color: '#fff', weight: 2, fillColor: '#868e96', fillOpacity: 1}).bindTooltip(`K${want} radar`, {direction: 'top', className: 'simlbl'}).addTo(LIVE.map);
+    LIVE.vel = {id: want, l, m, t: Date.now()};
+    const n = $('lvVelNote'); if (n) n.innerHTML = ` · Velocity from <b>K${want}</b> (nearest radar to the map's middle): <b style="color:#51cf66">green</b> = toward the radar, <b style="color:#ff6b6b">red</b> = away. Tight red/green couplets mean rotation.`;
+  }
+  // lightning: NOAA nowCOAST strike density (last 15 minutes); falls back to the other nowCOAST address if tiles fail
+  const LTG_URLS = ['https://nowcoast.noaa.gov/geoserver/lightning_detection/wms', 'https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows'];
+  function lvLtg(add) {
+    if (LIVE.g.ltg) { LIVE.g.ltg.remove(); delete LIVE.g.ltg; } if (!add) return;
+    let errs = 0; const l = L.tileLayer.wms(LTG_URLS[LIVE.ltgUrl % LTG_URLS.length], {layers: 'ldn_lightning_strike_density', format: 'image/png', transparent: true, version: '1.3.0',
+      pane: 'lvLtg', opacity: 0.9, _: Math.floor(Date.now() / 300e3)});
+    l.on('tileerror', () => { if (++errs === 4 && LIVE.ltgUrl < LTG_URLS.length - 1) { LIVE.ltgUrl++; lvLtg(true); } });
+    LIVE.g.ltg = l.addTo(LIVE.map); LIVE.ltgT = Date.now();
+  }
   function lvLayers() {
     const map = LIVE.map;
     if (LIVE.on.radar && !LIVE.g.radar) LIVE.g.radar = L.tileLayer(lvRadarUrl(), {pane: 'lvRadar', opacity: 0.72, maxNativeZoom: 10, maxZoom: 12}).addTo(map);
-    if (!LIVE.on.radar && LIVE.g.radar) { LIVE.g.radar.remove(); delete LIVE.g.radar; }
+    if (!LIVE.on.radar && LIVE.g.radar) { LIVE.g.radar.remove(); delete LIVE.g.radar; lvLoopStop(); }
+    const lb = $('lvLoop'); if (lb) lb.style.display = LIVE.on.radar ? '' : 'none';
+    lvVel(); if (LIVE.on.ltg !== !!LIVE.g.ltg) lvLtg(LIVE.on.ltg);
     if (LIVE.on.sat && !LIVE.g.sat) { LIVE.satKind = lvSatKind();
       const t = new Date(Math.floor((Date.now() - 40 * 60e3) / 600e3) * 600e3).toISOString().slice(0, 19) + 'Z', vis = LIVE.satKind === 'visible';
       LIVE.g.sat = L.tileLayer(vis ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band2_Red_Visible_1km/default/${t}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`
@@ -3867,27 +3957,32 @@ const alertUnits = t => !isF || !t ? t : t
   // ---- the live map card ----
   function liveStart() {
     if (LIVE.started) { if (LIVE.map) { setTimeout(() => LIVE.map.invalidateSize(), 60); lvRefresh(); } return; } LIVE.started = true;
-    const box = $('chLive'), L_ON = [['radar', '📡 Radar'], ['warn', '⚠️ Warnings'], ['watch', '🔶 Watches'], ['md', '💬 Discussions'], ['lsr', '📍 Reports'], ['sat', '🛰️ Satellite'], ['obs', '🌡️ Surface obs']];
+    const box = $('chLive'), L_ON = [['radar', '📡 Radar'], ['vel', '🌀 Velocity'], ['ltg', '⚡ Lightning'], ['warn', '⚠️ Warnings'], ['watch', '🔶 Watches'], ['md', '💬 Discussions'], ['lsr', '📍 Reports'], ['sat', '🛰️ Satellite'], ['obs', '🌡️ Surface obs']];
     box.innerHTML = `<div class="simbar" id="lvLayers" style="flex-wrap:wrap">${L_ON.map(([k, t]) => `<button class="btn${LIVE.on[k] ? ' on' : ''}" data-l="${k}">${t}</button>`).join('')}</div>
-      <div class="simbar" style="flex-wrap:wrap"><button class="btn" id="lvGps">📍 Track me</button><button class="btn" id="lvFollow" style="display:none">🎯 Follow</button>
+      <div class="simbar" style="flex-wrap:wrap"><button class="btn" id="lvLoop">▶ Loop</button><span id="lvLoopT" style="font-weight:600"></span><button class="btn" id="lvGps">📍 Track me</button><button class="btn" id="lvFollow" style="display:none">🎯 Follow</button>
         <select id="lvSatPick" style="display:none" title="Satellite picture"><option value="auto">🛰️ Auto (visible by day)</option><option value="visible">🛰️ Visible</option><option value="infrared">🛰️ Infrared</option></select>
         <select id="lvHrs" title="Storm reports from the last…">${[1, 3, 6, 12, 24].map(h => `<option value="${h}"${h === LIVE.lsrHours ? ' selected' : ''}>Reports: last ${h} h</option>`).join('')}</select>
         <span class="muted" id="lvUpd" style="font-size:13px">Loading…</span></div>
       <div id="lvMap" style="height:min(600px,66vh);border-radius:10px;border:1px solid var(--line)"></div>
       <div class="muted" style="font-size:12px;margin-top:6px;line-height:1.6">Warnings: <b style="color:#e03131">tornado</b> · <b style="color:#f59f00">severe t-storm</b> · <b style="color:#2f9e44">flash flood</b> (dotted line = where the storm heads in the next hour) ·
         Watches: dashed <b style="color:#ff6b6b">red</b> = tornado, <b style="color:#ffd43b">yellow</b> = severe · <b style="color:#4dabf7">blue</b> = SPC discussion · Reports: <b style="color:#e03131">●</b> tornado <b style="color:#ff922b">●</b> funnel <b style="color:#40c057">●</b> hail <b style="color:#339af0">●</b> wind (white ring = last 30 min)
-        <span id="lvSatNote"></span><span id="lvObsNote" style="color:#ffb347"></span><br>Obs: <b style="color:#ff8787">temperature</b> over <b style="color:#69db7c">dew point</b> (°F) with wind barbs (kt). Refreshes every 2 minutes while this tab is open.</div>
+        <span id="lvSatNote"></span><span id="lvObsNote" style="color:#ffb347"></span><span id="lvVelNote"></span><span id="lvLtgNote"></span><br>Obs: <b style="color:#ff8787">temperature</b> over <b style="color:#69db7c">dew point</b> (°F) with wind barbs (kt). Refreshes every 2 minutes while this tab is open.</div>
       <div id="lvNear"></div><div id="lvSpc" style="margin-top:10px"></div>`;
     const map = LIVE.map = L.map('lvMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 12});
     map.fitBounds([[31.5, -103.5], [46, -87]]);
     L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map);
-    [['lvSat', 330], ['lvRadar', 360], ['lvPoly', 400], ['lvWarn', 410], ['lvObs', 440], ['lvTrack', 450], ['labels', 460], ['lvLsr', 620], ['lvMe', 640]].forEach(([p, z]) => {
-      map.createPane(p); map.getPane(p).style.zIndex = z; if (['lvSat', 'lvRadar', 'lvObs', 'labels', 'lvTrack'].includes(p)) map.getPane(p).style.pointerEvents = 'none'; });
+    [['lvSat', 330], ['lvRadar', 360], ['lvLtg', 370], ['lvPoly', 400], ['lvWarn', 410], ['lvObs', 440], ['lvTrack', 450], ['labels', 460], ['lvLsr', 620], ['lvMe', 640]].forEach(([p, z]) => {
+      map.createPane(p); map.getPane(p).style.zIndex = z; if (['lvSat', 'lvRadar', 'lvLtg', 'lvObs', 'labels', 'lvTrack'].includes(p)) map.getPane(p).style.pointerEvents = 'none'; });
     L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
     LIVE.cv = L.canvas({pane: 'lvLsr', padding: 0.3});
     map.on('dragstart', () => { if (LIVE.follow) { LIVE.follow = false; lvBtns(); } });
     map.on('moveend', () => { if (LIVE.on.obs) lvObsLoad(); else lvObsNote(); });
-    $('lvLayers').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const k = b.dataset.l; LIVE.on[k] = !LIVE.on[k]; b.classList.toggle('on', LIVE.on[k]); lvLayers(); lvRefresh(); });
+    $('lvLayers').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const k = b.dataset.l; LIVE.on[k] = !LIVE.on[k]; b.classList.toggle('on', LIVE.on[k]);
+      if (k === 'vel' && LIVE.on.vel && LIVE.map.getZoom() < 7) LIVE.map.setZoom(7);
+      const ln = $('lvLtgNote'); if (ln) ln.textContent = LIVE.on.ltg ? ' · Lightning: strike density over the last 15 minutes (NOAA nowCOAST, from NLDN/GLD360).' : '';
+      lvLayers(); lvRefresh(); });
+    $('lvLoop').onclick = () => LIVE.loop ? lvLoopStop() : lvLoopStart();
+    map.on('moveend', () => { if (LIVE.on.vel) lvVel(); });
     $('lvGps').onclick = () => { if (LIVE.watchId != null) { if (logGet().active) { alert('GPS stays on while a chase log is running. End the chase to stop tracking.'); return; } lvGpsStop(); } else lvGpsStart(); };
     $('lvFollow').onclick = () => { LIVE.follow = !LIVE.follow; lvBtns(); if (LIVE.follow) lvGpsDraw(); };
     $('lvSatPick').onchange = e => { LIVE.satPick = e.target.value; if (LIVE.g.sat) { LIVE.g.sat.remove(); delete LIVE.g.sat; } lvLayers(); };
@@ -3897,10 +3992,12 @@ const alertUnits = t => !isF || !t ? t : t
     if (logGet().active) { lvGpsStart(); lvWake(true); }
     LIVE.timer = setInterval(() => { if (!document.body.classList.contains('tC') || document.visibilityState !== 'visible') return;
       lvRefresh(); if (LIVE.g.radar) LIVE.g.radar.setUrl(lvRadarUrl());
+      if (LIVE.loop && Date.now() - LIVE.loop.frames[LIVE.loop.frames.length - 1].ms > 17 * 60e3) lvLoopStart();
+      if (LIVE.vel) { LIVE.vel.t = 0; lvVel(); } if (LIVE.g.ltg && Date.now() - LIVE.ltgT > 5 * 60e3) lvLtg(true);
       if (LIVE.g.sat && Date.now() - LIVE.satT > 10 * 60e3) { LIVE.g.sat.remove(); delete LIVE.g.sat; lvLayers(); }
       if (logGet().active) lvLogStats(); }, 60e3);
   }
-  window.addEventListener('tw-tab', e => { if (e.detail === 'chase') liveStart(); });
+  window.addEventListener('tw-tab', e => { if (e.detail === 'chase') liveStart(); else if (LIVE.loop) lvLoopStop(); });
   if (document.body.classList.contains('tC')) setTimeout(liveStart, 0);
 
   // ---------- "Best time to..." planner ----------

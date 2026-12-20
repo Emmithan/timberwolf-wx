@@ -16,7 +16,7 @@
 // advisories in Olathe & Gardner and, only when there's something new, starts the GitHub "Timberwolf alerts" workflow,
 // which sends the notifications. Needs one more secret:  GH_TOKEN  (a GitHub token that can run Actions on the repo).
 
-const TOPICS = ['warnings', 'watches', 'morning', 'outlook', 'banner'];
+const TOPICS = ['warnings', 'watches', 'morning', 'outlook', 'banner', 'chase'];
 const PUSH_HOSTS = [/(^|\.)fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)push\.api\.chromium\.org$/];
 
 const KC_POINTS = [[38.8814, -94.8191], [38.8108, -94.9272]];   // Olathe, Gardner
