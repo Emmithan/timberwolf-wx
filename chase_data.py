@@ -62,8 +62,11 @@ RAW = {
     "td850": ":DPT:850 mb:", "u850": ":UGRD:850 mb:", "v850": ":VGRD:850 mb:",
     "u500": ":UGRD:500 mb:", "v500": ":VGRD:500 mb:",
     "land": ":LAND:surface:",                 # 1 = land, 0 = water (targets must be on land)
+    # hail and wind (hourly maximums; not in the 0-hour file)
+    "hail_s": ":HAIL:surface:", "hail_l": ":HAIL:0.1 sigma level:", "hail_c": ":HAIL:entire atmosphere:",
+    "wmax": ":WIND:10 m above ground:", "gust": ":GUST:surface:",
 }
-MAXED = {"uh", "refc"}                       # keep the strongest value nearby rather than averaging
+MAXED = {"uh", "refc", "hail_s", "hail_l", "hail_c", "wmax", "gust"}                       # keep the strongest value nearby rather than averaging
 WINDS = [("us1", "vs1"), ("us6", "vs6"), ("ustm", "vstm"), ("u10", "v10"), ("u850", "v850"), ("u500", "v500")]
 
 # Output fields: offset, scale (value = o + s * pixel), units, label
@@ -78,6 +81,7 @@ FIELDS = {
     "stp": (0, 0.05, "", "Significant tornado parameter"), "scp": (0, 0.1, "", "Supercell composite"),
     "uh": (0, 2, "m²/s²", "Updraft helicity (2–5 km, hourly max)"), "refc": (-10, 0.35, "dBZ", "Simulated radar"),
     "w850": (0, 0.5, "kt", "850 mb wind"), "w500": (0, 0.5, "kt", "500 mb wind"),
+    "hail": (0, 0.02, "in", "Largest hail at the ground (hourly max)"), "gust": (0, 0.5, "mph", "Strongest wind gust (hourly max)"),
     "shr6_u": (-127, 1, "kt", ""), "shr6_v": (-127, 1, "kt", ""), "sm_u": (-127, 1, "kt", ""), "sm_v": (-127, 1, "kt", ""),
     "w10_u": (-127, 1, "kt", ""), "w10_v": (-127, 1, "kt", ""), "w850_u": (-127, 1, "kt", ""), "w850_v": (-127, 1, "kt", ""),
     "w500_u": (-127, 1, "kt", ""), "w500_v": (-127, 1, "kt", ""),
@@ -259,6 +263,13 @@ def derive(g: dict) -> dict:
     for name in ("w850", "w500"):
         if name + "_u" in o:
             o[name] = np.hypot(o[name + "_u"], o[name + "_v"])
+    # hail at the ground (HRRR's surface value; else just above it; else the column max), meters -> inches
+    hail = next((f(k) for k in ("hail_s", "hail_l", "hail_c") if f(k) is not None), None)
+    if hail is not None:
+        o["hail"] = np.clip(hail, 0, None) * 39.37
+    gusts = [f(k) for k in ("wmax", "gust") if f(k) is not None]
+    if gusts:
+        o["gust"] = np.fmax.reduce(gusts) * 2.23694 if len(gusts) > 1 else gusts[0] * 2.23694
     # fixed-layer STP (SPC): sbCAPE, sbLCL, 0-1 km SRH, 0-6 km bulk shear
     if all(k in o for k in ("sbcape", "lcl", "srh1", "shr6")):
         s6 = o["shr6"] / KT
@@ -384,6 +395,10 @@ def find_targets(stack: dict, valids: list[datetime], towns, fxx: list[int]) -> 
                     p["storms"] = valids[win[fire[0]]].strftime("%Y-%m-%dT%H:%MZ")
             if "uh" in stack:
                 p["uh"] = round(float(np.nan_to_num(stack["uh"][win][:, js, is_], nan=0).max()))
+            if "hail" in stack:
+                p["hail"] = round(float(np.nan_to_num(stack["hail"][win][:, js, is_], nan=0).max()), 1)
+            if "gust" in stack:
+                p["gust"] = round(float(np.nan_to_num(stack["gust"][win][:, js, is_], nan=0).max()))
             p["capped"] = bool(p.get("mlcin", 0) <= -75 and "storms" not in p)
             town = near_town(p["lat"], p["lon"], towns)
             if town:

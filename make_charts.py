@@ -450,7 +450,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 @keyframes twlSpin{to{transform:rotate(360deg)}}
 @keyframes twlPulse{0%,100%{opacity:.75;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#twLoad .dots{animation-duration:3s}#twLoad .ring .wolf{animation:none}}
-</style></head><body data-updated="__UPDATED__">
+</style></head><body data-updated="__UPDATED__" data-built="__BUILTISO__">
 <div id="twLoad" role="status" aria-live="polite"><div class="ring"><svg class="wolf" viewBox="94 52 324 428" aria-hidden="true"><g opacity="0.6"><polygon points="256,470 160,382 104,282 118,62 205,165 256,182 307,165 394,62 408,282 352,382" fill="#5b7088"/> <polygon points="118,62 205,165 150,212" fill="#3b4d61"/> <polygon points="394,62 307,165 362,212" fill="#3b4d61"/> <polygon points="104,282 150,212 205,165 256,182 196,262" fill="#6d849e"/> <polygon points="408,282 362,212 307,165 256,182 316,262" fill="#6d849e"/> <polygon points="104,282 196,262 214,340 160,382" fill="#4c5f75"/> <polygon points="408,282 316,262 298,340 352,382" fill="#4c5f75"/> <polygon points="256,182 316,262 298,340 256,440 214,340 196,262" fill="#9fb3c8"/> <polygon points="214,340 256,440 256,470 160,382" fill="#3b4d61"/> <polygon points="298,340 256,440 256,470 352,382" fill="#3b4d61"/> <polygon points="186,262 232,276 204,288" fill="#ffd43b"/> <polygon points="326,262 280,276 308,288" fill="#ffd43b"/> <polygon points="238,418 274,418 256,442" fill="#0f1720"/></g></svg>
   <div class="dots"></div></div><div class="txt" id="twLoadTxt">Loading the latest weather…</div><div class="sub">Timberwolf Wx</div></div>
 <script>
@@ -519,6 +519,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 </section>
 <section class="c12" id="userArea" style="display:none"></section>
 <section data-tab="research" class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🔬 <b style="color:var(--text)">Research</b>: the technical side of Timberwolf Wx. Model soundings and hodographs, how each model has been scoring, the model-by-model simulation, and storm history. Pick a location above to see it for that place.</div></section>
+<section data-tab="research" class="card c12"><h2>🩺 Data health</h2><div id="healthBox"></div></section>
 
 <section class="c12" id="alertBox" style="display:none"></section>
 
@@ -676,6 +677,7 @@ const SIM = __SIM__;
 const SIMLEG = __SIMLEG__;
 const SURFVER = __SURFVER__;
 const TWREC = __TWREC__;
+const HEALTH = __HEALTH__;
 
 // ---- temperature units (balloon / upper-air numbers are stored in °C)
 const UNIT = (() => { try { return localStorage.getItem('tw_units') || 'C'; } catch (e) { return 'C'; } })();
@@ -3298,6 +3300,7 @@ const alertUnits = t => !isF || !t ? t : t
   pushWidget(document.getElementById('puSet')).catch(e => { const b = document.getElementById('puSet'); if (b) b.innerHTML = `<div class="muted">Phone alerts couldn't start (${esc(e.message)}).</div>`; });
   pushCard(document.getElementById('puKC'), {name: 'Olathe & Gardner', key: 'kc'});
 
+  /*@CHASE*/
   // ---------- Chase tab: target finder, HRRR parameter maps, tap-anywhere forecast sounding ----------
   // chase/meta.json + chase/<field>.png are made every hour by the cloud (chase_data.py) from the newest HRRR run.
   // Each PNG holds every forecast hour of one field, stacked top to bottom; pixel -> value = o + s * pixel, 255 = no data.
@@ -3322,11 +3325,13 @@ const alertUnits = t => !isF || !t ? t : t
     lcl: {g: 'Surface', label: 'Cloud-base (LCL) height', vec: 'w10', stops: [[500, '#2f9e44', .72], [1000, '#51cf66', .62], [1500, '#fcc419', .52], [2000, '#ff922b', .42], [2500, '#e8590c', .3], [3500, '#868e96', .15]]},
     td850: {g: 'Surface', label: '850 mb dew point (moisture return)', vec: 'w850', stops: [[0, '#a9e34b', 0], [4, '#a9e34b', .5], [8, '#51cf66', .6], [12, '#2f9e44', .7], [16, '#1c7ed6', .76]]},
     refc: {g: 'Storms', label: 'Simulated radar', vec: 'sm', step: true, stops: [[15, '#04e9e7', 0], [20, '#019ff4', .7], [25, '#0300f4', .75], [30, '#02fd02', .8], [35, '#01c501', .8], [40, '#008e00', .85], [45, '#fdf802', .85], [50, '#e5bc00', .9], [55, '#fd9500', .9], [60, '#fd0000', .9], [65, '#d40000', .9], [70, '#f800fd', .9]]},
+    hail: {g: 'Storms', label: 'Hail size at the ground', vec: 'sm', step: true, stops: [[0.5, '#a9e34b', .75], [1, '#fcc419', .8], [1.5, '#ff922b', .85], [2, '#f03e3e', .88], [2.75, '#cc5de8', .92], [4, '#f8f0fc', .95]]},
+    gust: {g: 'Storms', label: 'Strongest wind gusts', vec: 'w10', stops: [[40, '#1971c2', 0], [50, '#22b8cf', .5], [58, '#fcc419', .65], [70, '#ff922b', .75], [80, '#f03e3e', .82], [100, '#cc5de8', .88]]},
     uh: {g: 'Storms', label: 'Updraft helicity (rotating storms)', vec: 'sm', step: true, stops: [[25, '#fcc419', .75], [50, '#ff922b', .82], [75, '#f03e3e', .88], [100, '#cc5de8', .92], [150, '#f8f0fc', .95]]},
   };
   CH_F.sbcape.stops = CH_F.mucape.stops = CH_F.mlcape.stops; CH_F.sbcin.stops = CH_F.mlcin.stops;
   const CH_VEC = {none: 'No arrows', sm: 'Storm motion (right mover)', shr6: '0–6 km shear vectors', w10: 'Surface wind', w850: '850 mb wind', w500: '500 mb wind'};
-  const CH_QUICK = ['stp', 'scp', 'mlcape', 'mlcin', 'srh1', 'shr6', 'td2', 'refc', 'uh'];
+  const CH_QUICK = ['stp', 'scp', 'mlcape', 'mlcin', 'srh1', 'shr6', 'td2', 'refc', 'uh', 'hail', 'gust'];
   const chTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago'; } catch (e) { return 'America/Chicago'; } })();
   const chT = (iso, o) => new Date(iso).toLocaleString('en-US', {timeZone: chTZ, ...o});
   const chHr = iso => chT(iso, {hour: 'numeric'});
@@ -3424,7 +3429,7 @@ const alertUnits = t => !isF || !t ? t : t
   const chStop = () => { if (CH.play) { clearInterval(CH.play); CH.play = null; const b = $('chPlay'); if (b) b.textContent = '▶'; } };
   // ---- tap the map: values here + sounding button ----
   const CH_POP = [['stp', 'STP', 1], ['scp', 'SCP', 1], ['sbcape', 'SBCAPE', 0], ['mlcape', 'MLCAPE', 0], ['mlcin', 'MLCIN', 0], ['srh1', '0–1 km SRH', 0], ['srh3', '0–3 km SRH', 0],
-    ['shr6', '0–6 km shear', 0], ['lcl', 'LCL', 0], ['td2', 'Dew point', 0], ['refc', 'Sim. radar', 0]];
+    ['shr6', '0–6 km shear', 0], ['lcl', 'LCL', 0], ['td2', 'Dew point', 0], ['refc', 'Sim. radar', 0], ['hail', 'Hail', 1], ['gust', 'Gusts', 0]];
   async function chPopup(ll) {
     CH.popupAt = ll; const ks = CH_POP.map(r => r[0]).filter(k => CH.meta.fields[k]);
     let arrs; try { arrs = await Promise.all(ks.map(chImg)); } catch (e) { return; } if (CH.popupAt !== ll) return;
@@ -3443,7 +3448,7 @@ const alertUnits = t => !isF || !t ? t : t
   function chBuildMap() {
     const box = $('chMaps'), m = CH.meta, groups = {};
     Object.keys(CH_F).filter(k => m.fields[k]).forEach(k => (groups[CH_F[k].g] = groups[CH_F[k].g] || []).push(k));
-    box.innerHTML = chDaySwitch() + `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
+    box.innerHTML = chDaySwitch() + `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'hail' ? 'Hail' : k === 'gust' ? 'Gusts' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
       <div class="simbar" style="flex-wrap:wrap"><select id="chField">${Object.entries(groups).map(([gname, ks]) => `<optgroup label="${gname}">${ks.map(k => `<option value="${k}">${esc(CH_F[k].label)}</option>`).join('')}</optgroup>`).join('')}</select>
         <button class="btn${CH.spcOn ? ' on' : ''}" id="chSpcBtn">⛈️ SPC risk</button>
         <select id="chVec">${Object.entries(CH_VEC).filter(([k]) => k === 'none' || m.fields[k + '_u']).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
@@ -3538,7 +3543,7 @@ const alertUnits = t => !isF || !t ? t : t
           <div style="font-size:17px;font-weight:700">🎯 ${i + 1}. ${esc((t.near || {}).text || `${t.lat}, ${t.lon}`)}</div>
           <div class="muted">${t.kind === 'tornado' ? 'Tornado setup' : 'Supercell setup'} · best <b style="color:var(--text)">${when}</b></div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chip('STP', t.stp, t.stp >= 3)}${chip('SCP', t.scp, t.scp >= 10)}${chip('MLCAPE', t.mlcape)}${chip('MLCIN', t.mlcin, t.mlcin <= -75)}
-          ${chip('0–1 SRH', t.srh1, t.srh1 >= 250)}${chip('0–6 shear', t.shr6 != null ? t.shr6 + ' kt' : null)}${chip('LCL', t.lcl != null ? t.lcl + ' m' : null)}${chip('Dew pt', t.td2 != null ? t.td2 + '°F' : null)}${sm ? chip('Storms move', sm) : ''}</div>
+          ${chip('0–1 SRH', t.srh1, t.srh1 >= 250)}${chip('0–6 shear', t.shr6 != null ? t.shr6 + ' kt' : null)}${t.hail >= 0.5 ? chip('Hail up to', t.hail + '"', t.hail >= 2) : ''}${t.gust >= 50 ? chip('Gusts to', t.gust + ' mph', t.gust >= 75) : ''}${chip('LCL', t.lcl != null ? t.lcl + ' m' : null)}${chip('Dew pt', t.td2 != null ? t.td2 + '°F' : null)}${sm ? chip('Storms move', sm) : ''}</div>
         ${flags.length ? `<div style="font-size:14px;margin-bottom:6px">${flags.join(' · ')}</div>` : ''}
         <div class="muted" style="font-size:13px;margin-bottom:8px">${Math.round(mi)} mi from ${esc(o.name)} · about ${chDrive(mi)} drive (straight-line estimate)</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${i}">🗺️ Show on map</button><button class="btn" data-snd="${i}">📈 Sounding</button>
@@ -3920,6 +3925,68 @@ const alertUnits = t => !isF || !t ? t : t
   const gpx = c => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Timberwolf Wx" xmlns="http://www.topografix.com/GPX/1/1">\n` +
     (c.notes || []).filter(n => n.lat != null).map(n => `<wpt lat="${n.lat}" lon="${n.lon}"><time>${new Date(n.t).toISOString()}</time><name>${esc(n.tag)}</name>${n.text ? `<desc>${esc(n.text)}</desc>` : ''}</wpt>`).join('\n') +
     `\n<trk><name>Chase ${new Date(c.start).toISOString().slice(0, 10)}</name><trkseg>\n${c.pts.map(p => `<trkpt lat="${p[1]}" lon="${p[2]}"><time>${new Date(p[0]).toISOString()}</time></trkpt>`).join('\n')}\n</trkseg></trk>\n</gpx>\n`;
+  // ---- chase recap: a shareable picture of the route, your notes and the storm reports near you during the chase ----
+  async function lvRecapData(c) {
+    const pts = c.pts.map(p => [p[1], p[2]]).concat((c.notes || []).filter(n => n.lat != null).map(n => [n.lat, n.lon]));
+    if (!pts.length) return {pts, reps: [], err: null};
+    const cla = pts.reduce((a, p) => a + p[0], 0) / pts.length, clo = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const rad = Math.min(999, Math.ceil(Math.max(...pts.map(p => lvMi([cla, clo], p))) + 30)), z = ms => new Date(ms).toISOString().slice(0, 16) + 'Z';
+    try { const j = await lvJson(`${IEM_API}nws/lsrs_by_point.geojson?lat=${cla.toFixed(3)}&lon=${clo.toFixed(3)}&radius_miles=${rad}&begints=${z(c.start - 15 * 60e3)}&endts=${z(c.end + 15 * 60e3)}`, 30000);
+      const step = Math.max(1, Math.floor(pts.length / 400)), samp = pts.filter((_, i) => i % step === 0);
+      const reps = (j.features || []).map(f => { const q = f.properties; return {...q, la: q.lat ?? f.geometry.coordinates[1], lo: q.lon ?? f.geometry.coordinates[0], k: lsrKind(q.typetext)}; })
+        .filter(r => r.k).map(r => ({...r, mi: Math.min(...samp.map(p => lvMi(p, [r.la, r.lo])))})).filter(r => r.mi <= 25).sort((a, b) => Date.parse(a.valid) - Date.parse(b.valid));
+      return {pts, reps, err: null}; } catch (e) { return {pts, reps: [], err: e.message || 'failed'}; }
+  }
+  function lvRecapImage(c, d) {
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = '#0f1720'; g.fillRect(0, 0, W, H);
+    const day = chT(new Date(c.start).toISOString(), {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+    g.fillStyle = '#ff9f1c'; g.font = 'bold 54px system-ui, sans-serif'; g.fillText('🌪️ Chase recap', 60, 100);
+    g.fillStyle = '#e6edf3'; g.font = '34px system-ui, sans-serif'; g.fillText(day, 60, 152);
+    const miles = logMiles(c.pts), dur = lvMins((c.end - c.start) / 3600e3), tors = d.reps.filter(r => /TORNADO/.test(r.typetext)).length;
+    const stats = [[dur, 'on the road'], [`${miles.toFixed(0)} mi`, 'driven'], [String((c.notes || []).length), 'notes'], [String(d.reps.length), tors ? `reports (${tors} tornado)` : 'storm reports nearby']];
+    stats.forEach(([v, l], i) => { const x = 60 + i * 245; g.fillStyle = '#17212c'; g.fillRect(x, 190, 225, 120); g.fillStyle = '#e6edf3'; g.font = 'bold 40px system-ui, sans-serif'; g.fillText(v, x + 18, 250);
+      g.fillStyle = '#8ea0b4'; g.font = '22px system-ui, sans-serif'; g.fillText(l, x + 18, 290); });
+    // map box: route, reports, notes (simple projection with a scale bar)
+    const bx = 60, by = 350, bw = W - 120, bh = 640; g.fillStyle = '#131c26'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#263445'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
+    const all = d.pts.concat(d.reps.map(r => [r.la, r.lo]));
+    if (all.length) {
+      let la0 = Math.min(...all.map(p => p[0])), la1 = Math.max(...all.map(p => p[0])), lo0 = Math.min(...all.map(p => p[1])), lo1 = Math.max(...all.map(p => p[1]));
+      const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), span = Math.max((la1 - la0), (lo1 - lo0) * kx * bh / bw, 0.15) * 1.25, cla = (la0 + la1) / 2, clo = (lo0 + lo1) / 2;
+      const sc = bh / span, X = lo => bx + bw / 2 + (lo - clo) * kx * sc, Y = la => by + bh / 2 - (la - cla) * sc;
+      g.save(); g.beginPath(); g.rect(bx, by, bw, bh); g.clip();
+      g.strokeStyle = 'rgba(142,160,180,.12)'; g.lineWidth = 1; const gs = span > 3 ? 1 : span > 1 ? 0.5 : 0.25;
+      for (let la = Math.ceil((cla - span) / gs) * gs; la < cla + span; la += gs) { g.beginPath(); g.moveTo(bx, Y(la)); g.lineTo(bx + bw, Y(la)); g.stroke(); }
+      for (let lo = Math.ceil((clo - span / kx) / gs) * gs; lo < clo + span / kx; lo += gs) { g.beginPath(); g.moveTo(X(lo), by); g.lineTo(X(lo), by + bh); g.stroke(); }
+      d.reps.forEach(r => { g.fillStyle = r.k[1]; g.beginPath(); g.arc(X(r.lo), Y(r.la), /TORNADO/.test(r.typetext) ? 13 : 9, 0, 7); g.fill(); g.strokeStyle = '#0f1720'; g.lineWidth = 2; g.stroke(); });
+      if (c.pts.length > 1) { g.strokeStyle = '#ff9f1c'; g.lineWidth = 7; g.lineJoin = g.lineCap = 'round'; g.beginPath(); c.pts.forEach((p, i) => i ? g.lineTo(X(p[2]), Y(p[1])) : g.moveTo(X(p[2]), Y(p[1]))); g.stroke(); }
+      if (c.pts.length) { [[c.pts[0], '#51cf66', 'Start'], [c.pts[c.pts.length - 1], '#ff6b6b', 'End']].forEach(([p, col, t]) => { g.fillStyle = col; g.beginPath(); g.arc(X(p[2]), Y(p[1]), 12, 0, 7); g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#e6edf3'; g.font = 'bold 24px system-ui, sans-serif'; g.fillText(t, X(p[2]) + 16, Y(p[1]) - 10); }); }
+      g.font = '40px system-ui, sans-serif'; g.textAlign = 'center'; (c.notes || []).filter(n => n.lat != null).forEach(n => g.fillText(n.ic, X(n.lon), Y(n.lat) + 14)); g.textAlign = 'left';
+      const mi = [1, 2, 5, 10, 20, 50, 100].find(m => m * sc / 69.05 > 90) || 100, px = mi * sc / 69.05;      // scale bar
+      g.restore(); g.fillStyle = '#e6edf3'; g.fillRect(bx + 24, by + bh - 34, px, 6); g.font = '22px system-ui, sans-serif'; g.fillText(`${mi} mi`, bx + 24, by + bh - 44);
+    } else { g.fillStyle = '#8ea0b4'; g.font = '30px system-ui, sans-serif'; g.fillText('No GPS points were saved on this chase.', bx + 40, by + bh / 2); }
+    // what you saw / what was reported
+    let y = 1040; g.font = 'bold 28px system-ui, sans-serif'; g.fillStyle = '#e6edf3'; g.fillText('Your notes', 60, y); g.fillText('Reports near your route', 560, y);
+    g.font = '24px system-ui, sans-serif'; const T = ms => chT(new Date(ms).toISOString(), {hour: 'numeric', minute: '2-digit'}), cut = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+    (c.notes || []).slice(0, 7).forEach((n, i) => { g.fillStyle = '#c9d3de'; g.fillText(cut(`${n.ic} ${T(n.t)} ${n.tag}${n.text ? ': ' + n.text : ''}`, 34), 60, y + 40 + i * 36); });
+    if (!(c.notes || []).length) { g.fillStyle = '#8ea0b4'; g.fillText('None', 60, y + 40); }
+    d.reps.slice(0, 7).forEach((r, i) => { g.fillStyle = '#c9d3de'; g.fillText(cut(`${r.k[2]} ${T(Date.parse(r.valid))} ${r.k[3]}${r.magnitude ? ' ' + r.magnitude + (r.unit === 'INCH' ? '"' : '') : ''}, ${r.city || ''}`, 36), 560, y + 40 + i * 36); });
+    if (!d.reps.length) { g.fillStyle = '#8ea0b4'; g.fillText(d.err ? "Couldn't load reports" : 'None within 25 mi', 560, y + 40); }
+    g.fillStyle = '#ff9f1c'; g.font = 'bold 26px system-ui, sans-serif'; g.fillText('Timberwolf Wx', 60, H - 40);
+    g.fillStyle = '#8ea0b4'; g.font = '22px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('Storm reports: NWS via Iowa Environmental Mesonet', W - 60, H - 40); g.textAlign = 'left';
+    return cv;
+  }
+  async function lvRecap(id, box) {
+    const c = logGet().past.find(p => p.id === id); if (!c) return; box.innerHTML = '<div class="muted">Building your recap and checking storm reports near your route…</div>';
+    const d = await lvRecapData(c), cv = lvRecapImage(c, d), url = cv.toDataURL('image/png'), name = `chase-recap-${new Date(c.start).toISOString().slice(0, 10)}.png`;
+    box.innerHTML = `<img src="${url}" alt="Chase recap" style="width:100%;max-width:540px;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0">
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-rshare>📤 Share</button><a class="btn" style="text-decoration:none" download="${name}" href="${url}">⬇️ Save image</a></div>
+      ${d.reps.length ? `<div style="margin-top:8px;font-size:14px;line-height:1.7">${d.reps.map(r => `${r.k[2]} <b>${esc(r.k[3])}</b>${r.magnitude ? ' ' + r.magnitude + (r.unit === 'INCH' ? '"' : ' ' + esc((r.unit || '').toLowerCase())) : ''} · ${esc(r.city || '')}, ${esc(r.state || '')} · ${chT(r.valid, {hour: 'numeric', minute: '2-digit'})} <span class="muted">(${Math.round(r.mi)} mi from your route)</span>`).join('<br>')}</div>` : ''}`;
+    const sb = box.querySelector('[data-rshare]');
+    sb.onclick = async () => { try { const blob = await (await fetch(url)).blob(), file = new File([blob], name, {type: 'image/png'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: 'Chase recap'}); else { sb.textContent = 'Sharing not supported here: use Save image'; } } catch (e) { } };
+  }
   const logStatsTxt = a => `${lvMins((Date.now() - a.start) / 3600e3)} · ${logMiles(a.pts).toFixed(1)} mi driven · ${a.pts.length} GPS points · ${(a.notes || []).length} notes${LIVE.gps ? '' : ' · <b style="color:#ffb347">waiting for GPS</b>'}`;
   const lvLogStats = () => { const a = logGet().active, el = $('logStats'); if (a && el) el.innerHTML = logStatsTxt(a); };
   function lvLogUi() {
@@ -3937,15 +4004,17 @@ const alertUnits = t => !isF || !t ? t : t
         <div class="muted" style="font-size:13px;margin-bottom:12px">Records your route and quick notes (tornado, wall cloud, hail…) on this device only. Keep the app open: phones pause GPS when the screen is off, so the screen stays on while you log.</div>`) +
       (x.past.length ? `<h3 style="margin:6px 0;font-size:15px">Past chases</h3>` + x.past.map(c => `<details style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px">
           <summary style="cursor:pointer"><b>${chT(new Date(c.start).toISOString(), {weekday: 'short', month: 'short', day: 'numeric'})}</b> <span class="muted">· ${dur(c.start, c.end)} · ${logMiles(c.pts).toFixed(0)} mi · ${(c.notes || []).length} notes</span></summary>
-          ${noteList(c.notes) || '<div class="muted">No notes.</div>'}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-showlog="${c.id}">🗺️ Show on map</button><button class="btn" data-gpx="${c.id}">⬇️ GPX</button><button class="btn" data-del="${c.id}">🗑️ Delete</button></div></details>`).join('') : '');
+          ${noteList(c.notes) || '<div class="muted">No notes.</div>'}<div data-recapbox="${c.id}"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-recap="${c.id}">📋 Recap</button><button class="btn" data-showlog="${c.id}">🗺️ Show on map</button><button class="btn" data-gpx="${c.id}">⬇️ GPX</button><button class="btn" data-del="${c.id}">🗑️ Delete</button></div></details>`).join('') : '');
     const st = $('logStart'); if (st) st.onclick = () => { const y = logGet(); y.active = {start: Date.now(), pts: [], notes: []}; logSet(y); LIVE.showPast = null; lvGpsStart(); lvWake(true); lvLogUi(); lvLogPoint(); lvLogDraw(); };
     const en = $('logEnd'); if (en) en.onclick = () => { if (!confirm('End this chase? It will be saved under Past chases.')) return; const y = logGet(); if (!y.active) return;
       const c = {...y.active, id: String(y.active.start), end: Date.now()}; y.active = null; if (c.pts.length || c.notes.length) y.past.unshift(c); y.past = y.past.slice(0, 20);
-      if (!logSet(y)) alert("This device's storage is full, so the chase couldn't be saved."); lvWake(false); lvLogUi(); lvLogDraw(); };
+      if (!logSet(y)) alert("This device's storage is full, so the chase couldn't be saved."); lvWake(false); lvLogUi(); lvLogDraw();
+      const det = $('chLog').querySelector('details'); if (det && y.past[0] && y.past[0].id === c.id) { det.open = true; lvRecap(c.id, det.querySelector(`[data-recapbox="${c.id}"]`)); } };
     box.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { const y = logGet(); if (!y.active) return; const t = $('logTxt').value.trim().slice(0, 200);
       y.active.notes.push({t: Date.now(), tag: b.dataset.tag, ic: b.dataset.ic, text: t, lat: LIVE.gps ? +LIVE.gps.lat.toFixed(5) : null, lon: LIVE.gps ? +LIVE.gps.lon.toFixed(5) : null});
       logSet(y); lvLogUi(); lvLogDraw(); });
+    box.querySelectorAll('[data-recap]').forEach(b => b.onclick = () => lvRecap(b.dataset.recap, box.querySelector(`[data-recapbox="${b.dataset.recap}"]`)));
     box.querySelectorAll('[data-showlog]').forEach(b => b.onclick = () => { LIVE.showPast = b.dataset.showlog; lvLogDraw(); const c = logGet().past.find(p => p.id === LIVE.showPast);
       if (c && c.pts.length) { LIVE.follow = false; LIVE.map.fitBounds(c.pts.map(p => [p[1], p[2]]), {padding: [30, 30]}); } $('lvMap').scrollIntoView({behavior: 'smooth', block: 'center'}); });
     box.querySelectorAll('[data-gpx]').forEach(b => b.onclick = () => { const c = logGet().past.find(p => p.id === b.dataset.gpx); if (!c) return;
@@ -4000,6 +4069,7 @@ const alertUnits = t => !isF || !t ? t : t
   window.addEventListener('tw-tab', e => { if (e.detail === 'chase') liveStart(); else if (LIVE.loop) lvLoopStop(); });
   if (document.body.classList.contains('tC')) setTimeout(liveStart, 0);
 
+  /*@CHASE_END*/
   // ---------- "Best time to..." planner ----------
   // Scores every hour of the week for an activity from the Timberwolf forecast (temps, dew point, wind, rain,
   // clouds) plus the NWS hourly rain chances, then finds the best windows. Also lists commute and frost/heat heads-ups.
@@ -4418,6 +4488,31 @@ const alertUnits = t => !isF || !t ? t : t
   if (document.readyState === 'complete') setTimeout(firstDone, 50); else window.addEventListener('load', () => setTimeout(firstDone, 50));
 })();
 
+// ---- Research tab charts and tables: drawn the first time Research opens (keeps the everyday page quick)
+function twResearchInit() {
+if (twResearchInit.done) return; twResearchInit.done = true;
+// ---- data health: when each cloud job last delivered, plus the live phone-alert lookout
+(() => {
+  const box = document.getElementById('healthBox'); if (!box) return;
+  const age = t => { if (!t) return null; const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 0 ? 0 : m; };
+  const txt = m => m == null ? 'never' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min ago` : `${Math.round(m / 1440)} days ago`;
+  const st = (m, w, b) => m == null ? ['❌', 'No data'] : m > b * 60 ? ['❌', 'Stale'] : m > w * 60 ? ['⚠️', 'Late'] : ['✅', 'OK'];
+  const built = Date.parse(document.body.dataset.built || '') || null;
+  const rows = [{name: 'This page', what: 'Rebuilt by the hourly cloud run', t: document.body.dataset.built || null, every: 'every hour', warn: 2, bad: 4}, ...(HEALTH.items || [])];
+  const draw = extra => {
+    const all = rows.concat(extra || []); let bad = 0, warn = 0;
+    const body = all.map(r => { const m = r.live ? r.m : age(r.t), [ic, word] = r.live ? r.st : st(m, r.warn, r.bad); if (ic === '❌') bad++; else if (ic === '⚠️') warn++;
+      return `<tr><td style="text-align:left"><b>${r.name}</b><br><span class="muted" style="font-size:12px">${r.what}</span></td><td>${ic} ${word}</td><td>${r.live && r.label ? r.label : txt(m)}</td><td class="muted">${r.every}</td></tr>`; }).join('');
+    box.innerHTML = `<div style="font-size:16px;margin-bottom:10px">${bad ? `❌ <b>${bad}</b> feed${bad > 1 ? 's' : ''} stopped updating` : warn ? `⚠️ <b>${warn}</b> feed${warn > 1 ? 's are' : ' is'} running late` : '✅ Everything is updating normally'}</div>
+      <div style="overflow-x:auto"><table><tr><th style="text-align:left">Feed</th><th>Status</th><th>Last update</th><th>Expected</th></tr>${body}</table></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Yellow = later than usual, red = probably broken. If something stays red, check the newest run under Actions on GitHub.</div>`; };
+  draw();
+  if (HEALTH.worker) fetch(HEALTH.worker.replace(/\/$/, '') + '/watch', {cache: 'no-store'}).then(r => r.json()).then(j => {
+    const m = age(j.last_heartbeat), on = j.lookout === 'on' && j.push_token !== 'PUSH_TOKEN secret missing';
+    draw([{name: 'Phone-alert lookout', what: 'Cloudflare mailbox, checks NWS every minute' + (j.error ? ` (last error: ${String(j.error).slice(0, 60)})` : ''), live: true, m,
+      st: !on ? ['❌', j.lookout === 'on' ? 'Token missing' : 'Off'] : m == null ? ['⚠️', 'No heartbeat yet'] : m > 120 ? ['❌', 'Stopped'] : m > 45 ? ['⚠️', 'Late'] : ['✅', 'OK'], every: 'heartbeat every 30 min'}]); })
+    .catch(() => draw([{name: 'Phone-alert lookout', what: 'Cloudflare mailbox', live: true, m: null, st: ['⚠️', "Couldn't reach it"], every: 'heartbeat every 30 min'}]));
+})();
 // ---- skew-T picker
 const pick = document.getElementById('pick');
 STAMPS.slice().reverse().forEach(o => pick.add(new Option(o.label, o.stamp)));
@@ -4664,6 +4759,9 @@ const cols = [['label','Time'],['source','Source'],['fxx','Lead (h)',0],['point'
 const all = SUMMARY.slice().sort((a,b)=> b.valid_utc.localeCompare(a.valid_utc) || b.source.localeCompare(a.source) || (Number(a.fxx)||0)-(Number(b.fxx)||0) || a.point.localeCompare(b.point));
 document.getElementById('all').innerHTML = '<tr>' + cols.map(c=>`<th>${c[1]}</th>`).join('') + '</tr>' +
   all.map(r => '<tr>' + cols.map(([k,,d]) => `<td>${typeof r[k]==='number' ? f(r[k], d ?? 0) : (r[k] === 'observed' ? 'Balloon' : (r[k] ?? '–'))}</td>`).join('') + '</tr>').join('');
+}
+if (document.body.classList.contains('tR')) twResearchInit();
+window.addEventListener('tw-tab', e => { if (e.detail === 'research') setTimeout(twResearchInit, 0); });
 </script>
 <script>__SKYJS__</script>
 <script>__APPSHELL__</script>
@@ -4740,6 +4838,57 @@ def load_outlook(data: Path) -> dict:
     return out
 
 
+def load_health(data: Path, summ) -> dict:
+    """When each cloud job last delivered something (from the data itself, not file dates), for the Data health card.
+    warn / bad = hours after which the card turns yellow / red."""
+    def jload(rel):
+        try:
+            return json.loads((data / rel).read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    def iso(v):
+        try:
+            t = pd.Timestamp(str(v).replace("Z", "+00:00") if str(v).endswith("Z") and len(str(v)) == 17 else v)
+            return (t.tz_localize("UTC") if t.tzinfo is None else t).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
+        except Exception:
+            return None
+    items = []
+
+    def add(name, what, t, every, warn, bad):
+        items.append({"name": name, "what": what, "t": iso(t) if t is not None else None, "every": every, "warn": warn, "bad": bad})
+    now = jload("now_obs.json") or {}
+    add("Current conditions", "Olathe & New Century airport reports", max([v.get("time") for v in now.values() if isinstance(v, dict) and v.get("time")] or [None]), "every hour", 2, 4)
+    nws = jload("nws_forecast.json") or {}
+    add("NWS forecast", "7-day and hourly forecast text", max([v.get("updated") for v in nws.values() if isinstance(v, dict) and v.get("updated")] or [None]), "NWS updates a few times a day", 10, 24)
+    add("Alerts check", "NWS watches and warnings (the page also checks live)", (jload("alerts_active.json") or {}).get("checked"), "every hour", 2, 4)
+    add("SPC outlook", "Storm outlook, days 1-3", (jload("spc_outlook.json") or {}).get("fetched"), "every hour", 2, 6)
+    try:
+        obs = summ[summ["source"] == "observed"]["valid_utc"].max() if len(summ) else None
+    except Exception:
+        obs = None
+    add("Weather balloon", "Topeka sounding (6 AM and 6 PM)", obs, "twice a day", 15, 27)
+    runs = []
+    for f in (data / "outlook").glob("*_*.csv"):
+        try:
+            runs.append(pd.Timestamp(f.stem.split("_")[-1], tz="UTC") if False else pd.to_datetime(f.stem.split("_")[-1], format="%Y%m%d%H", utc=True))
+        except Exception:
+            pass
+    add("Model runs", "HRRR, RAP, RRFS, GFS, ECMWF forecasts", max(runs) if runs else None, "4 times a day", 10, 16)
+    add("Simulation", "Model-by-model sky simulation", (jload("sim/index.json") or {}).get("built"), "4 times a day", 10, 16)
+    add("Storm history", "Past storm reports near you", (jload("storms/meta.json") or {}).get("built"), "with each model run", 14, 30)
+    try:
+        tw = pd.read_csv(data / "tw_forecasts.csv", usecols=["issued"])["issued"].max()
+        tw = f"{tw}T12:00:00Z" if isinstance(tw, str) and len(tw) == 10 else tw
+    except Exception:
+        tw = None
+    add("Timberwolf record", "Saved forecasts for the leaderboard", tw, "daily", 36, 60)
+    c1, c2 = jload("chase/meta.json") or {}, jload("chase2/meta.json") or {}
+    add("Chase maps: today", f"HRRR {c1.get('run', '')[11:13]}Z run" if c1.get("run") else "HRRR parameter maps", c1.get("made"), "every hour", 3, 6)
+    add("Chase maps: tomorrow", f"HRRR {c2.get('run', '')[11:13]}Z run (48 h)" if c2.get("run") else "HRRR 48-hour run", c2.get("made"), "4 times a day", 9, 14)
+    return {"items": items, "worker": (load_push_config() or {}).get("worker_url", "")}
+
+
 def records(df: pd.DataFrame) -> list[dict]:
     df = df.replace({np.nan: None})
     return df.to_dict(orient="records")
@@ -4786,7 +4935,11 @@ def build_dashboard(data: Path, stamps: list[str]):
             .replace("__SIMLEG__", json.dumps(sim_legend()))
             .replace("__SURFVER__", json.dumps(records(sv)))
             .replace("__TWREC__", json.dumps(load_twrec(data)))
+            .replace("__HEALTH__", json.dumps(load_health(data, summ)).replace("</", "<\\/"))
+            .replace("__BUILTISO__", pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"))
             .replace("__UPDATED__", f"{now:%b} {now.day}, {hour}:{now:%M} {'AM' if now.hour < 12 else 'PM'}"))
+    html, chase_js = split_chase(html, ver["version"])
+    (data / "chase_tab.js").write_text(chase_js, encoding="utf-8")
     (data / "dashboard.html").write_text(html, encoding="utf-8")
     (data / "index.html").write_text(html, encoding="utf-8")  # so http://<laptop>:8000/ opens it directly
     # App icons + manifest (browser tab icon, phone home-screen icon)
@@ -4825,6 +4978,32 @@ def load_version() -> dict:
         return {"version": int(v.get("version", 0)), "notes": v.get("notes", [])}
     except Exception:
         return {"version": 0, "notes": []}
+
+
+CHASE_DEPS = ["$", "IEM_TMS", "LEVELS", "LS", "MODEL_TRY", "SPC_CAT", "STORM", "analyze", "barb", "drawHodo", "drawSkewT", "esc", "eventOf",
+              "hasUpper", "kmBetween", "motionOf", "nws", "profileAt", "spcData", "stormDetails", "tfetch"]
+
+
+def split_chase(html: str, version) -> tuple[str, str]:
+    """Move the Chase tab's code into chase_tab.js, loaded only when someone opens that tab (the everyday page stays lighter).
+    The code still uses a few helpers from the page; they're handed over when it loads."""
+    a, b = html.find("  /*@CHASE*/"), html.find("  /*@CHASE_END*/")
+    if a < 0 or b < 0:
+        return html, ""
+    block = html[a:b].replace("places.find(", "D.places().find(")
+    js = ("// Timberwolf Wx: Chase tab (made by make_charts.py; loaded the first time the Chase tab opens)\n"
+          f"window.TW_CHASE = (D) => {{\n  const {{{', '.join(CHASE_DEPS)}}} = D;\n{block}}};\n")
+    loader = f"""  // Chase tab code lives in chase_tab.js and loads the first time the tab opens
+  let chaseJs = null;
+  const loadChase = () => chaseJs || (chaseJs = new Promise((ok, no) => {{ const sc = document.createElement('script'); sc.src = 'chase_tab.js?v={version}';
+    sc.onload = () => {{ try {{ window.TW_CHASE({{{', '.join(CHASE_DEPS)}, places: () => places}}); ok(); }} catch (e) {{ no(e); }} }};
+    sc.onerror = () => {{ chaseJs = null; sc.remove(); no(new Error('no connection')); }}; document.head.appendChild(sc); }}));
+  const chaseGo = () => loadChase().catch(e => ['chTarget', 'chLive', 'chMaps'].forEach(id => {{ const x = $(id);
+    if (x) x.innerHTML = `<div class="muted">Couldn't load the Chase tab (${{esc(e.message)}}). Reopen the tab to try again.</div>`; }}));
+  window.addEventListener('tw-tab', e => {{ if (e.detail === 'chase') chaseGo(); }});
+  if (document.body.classList.contains('tC')) chaseGo();
+"""
+    return html[:a] + loader + html[b + len("  /*@CHASE_END*/"):], js
 
 
 def main(argv=None):

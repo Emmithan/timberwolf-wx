@@ -1,6 +1,11 @@
 {
- "version": 23,
+ "version": 24,
  "notes": [
+  {
+   "v": 24,
+   "date": "2026-12-20",
+   "msg": "Faster loading, hail/wind maps, chase recap, data health"
+  },
   {
    "v": 23,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 5,
    "date": "2026-12-17",
    "msg": "Daily briefing with read-aloud"
-  },
-  {
-   "v": 4,
-   "date": "2026-12-17",
-   "msg": "Snow season tracker"
   }
  ]
 }
