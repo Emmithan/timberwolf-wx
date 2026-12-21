@@ -45,6 +45,7 @@ FXX = list(range(0, 19))
 BUDGET_S = float(os.environ.get("TW_CHASE_BUDGET", 480))      # today: stop adding hours after this long
 BUDGET2_S = float(os.environ.get("TW_CHASE_BUDGET2", 360))    # tomorrow
 KT = 1.943844
+FORMAT = 3               # bump whenever the fields or meta.json change, so old maps get rebuilt right away
 
 # HRRR wrfsfc fields (searched in Herbie's inventory, in file order)
 RAW = {
@@ -503,7 +504,7 @@ def build(run: datetime, fxx: list[int], out: Path, budget_s: float, day: str) -
     if (out / "meta.json").exists():
         try:
             old = json.loads((out / "meta.json").read_text())
-            if old.get("run") == run.strftime("%Y-%m-%dT%H:%MZ") and [h["f"] for h in old.get("hours", [])] == fxx:
+            if old.get("format") == FORMAT and old.get("run") == run.strftime("%Y-%m-%dT%H:%MZ") and [h["f"] for h in old.get("hours", [])] == fxx:
                 log.info("%s: chase maps already made from the %s HRRR run", day, run.strftime("%d/%HZ"))
                 return True
         except Exception:
@@ -556,7 +557,7 @@ def build(run: datetime, fxx: list[int], out: Path, budget_s: float, day: str) -
     new.mkdir(parents=True)
     encode(stack, new)
     meta = {
-        "model": "HRRR", "day": day, "run": run.strftime("%Y-%m-%dT%H:%MZ"), "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "model": "HRRR", "format": FORMAT, "day": day, "run": run.strftime("%Y-%m-%dT%H:%MZ"), "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "grid": {"lat_n": LAT_N, "lon_w": LON_W, "d": D, "nx": NX, "ny": NY},
         "hours": [{"f": f, "valid": (run + timedelta(hours=f)).strftime("%Y-%m-%dT%H:%MZ")} for f in done],
         "fields": {k: {"o": FIELDS[k][0], "s": FIELDS[k][1], "u": FIELDS[k][2], "name": FIELDS[k][3]} for k in sorted(stack) if k in FIELDS},

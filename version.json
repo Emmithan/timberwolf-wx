@@ -1,6 +1,11 @@
 {
- "version": 25,
+ "version": 26,
  "notes": [
+  {
+   "v": 26,
+   "date": "2026-12-20",
+   "msg": "Rebuild chase maps after updates"
+  },
   {
    "v": 25,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 7,
    "date": "2026-12-17",
    "msg": "What to wear"
-  },
-  {
-   "v": 6,
-   "date": "2026-12-17",
-   "msg": "Rain totals from nearby gauges"
   }
  ]
 }
