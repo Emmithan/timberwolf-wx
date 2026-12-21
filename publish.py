@@ -42,7 +42,7 @@ def assemble(dest: Path, days: int) -> int:
         shutil.copytree(DATA / "icons", dest / "icons")
     if (DATA / "storms").exists():                                   # storm history tiles
         shutil.copytree(DATA / "storms", dest / "storms")
-    for d in ("chase", "chase2"):                                    # Chase tab: HRRR parameter maps (today, tomorrow)
+    for d in ("chase", "chase2", "chase_cmp"):                                    # Chase tab: HRRR parameter maps (today, tomorrow)
         if (DATA / d).exists():
             shutil.copytree(DATA / d, dest / d)
     if (DATA / "sim").exists():

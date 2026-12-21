@@ -65,6 +65,9 @@ RAW = {
     # hail and wind (hourly maximums; not in the 0-hour file)
     "hail_s": ":HAIL:surface:", "hail_l": ":HAIL:0.1 sigma level:", "hail_c": ":HAIL:entire atmosphere:",
     "wmax": ":WIND:10 m above ground:", "gust": ":GUST:surface:",
+    # winter: precip rate and type, snowfall and freezing-rain totals since the run started, visibility
+    "prate": ":PRATE:surface:", "csnow": ":CSNOW:surface:", "crain": ":CRAIN:surface:", "cfrzr": ":CFRZR:surface:", "cicep": ":CICEP:surface:",
+    "asnow": r":ASNOW:surface:0-\d+ (?:hour|day) acc", "frzr": r":FRZR:surface:0-\d+ (?:hour|day) acc", "vis": ":VIS:surface:",
 }
 MAXED = {"uh", "refc", "hail_s", "hail_l", "hail_c", "wmax", "gust"}                       # keep the strongest value nearby rather than averaging
 WINDS = [("us1", "vs1"), ("us6", "vs6"), ("ustm", "vstm"), ("u10", "v10"), ("u850", "v850"), ("u500", "v500")]
@@ -82,6 +85,8 @@ FIELDS = {
     "uh": (0, 2, "m²/s²", "Updraft helicity (2–5 km, hourly max)"), "refc": (-10, 0.35, "dBZ", "Simulated radar"),
     "w850": (0, 0.5, "kt", "850 mb wind"), "w500": (0, 0.5, "kt", "500 mb wind"),
     "hail": (0, 0.02, "in", "Largest hail at the ground (hourly max)"), "gust": (0, 0.5, "mph", "Strongest wind gust (hourly max)"),
+    "snowrate": (0, 0.02, "in/hr", "Snowfall rate"), "snowacc": (0, 0.1, "in", "Snowfall total"), "iceacc": (0, 0.01, "in", "Freezing rain (ice) total"),
+    "ptype": (0, 1, "", "Precipitation type"), "vis": (0, 0.05, "mi", "Visibility"), "wchill": (-60, 1, "°F", "Wind chill"),
     "shr6_u": (-127, 1, "kt", ""), "shr6_v": (-127, 1, "kt", ""), "sm_u": (-127, 1, "kt", ""), "sm_v": (-127, 1, "kt", ""),
     "w10_u": (-127, 1, "kt", ""), "w10_v": (-127, 1, "kt", ""), "w850_u": (-127, 1, "kt", ""), "w850_v": (-127, 1, "kt", ""),
     "w500_u": (-127, 1, "kt", ""), "w500_v": (-127, 1, "kt", ""),
@@ -270,6 +275,23 @@ def derive(g: dict) -> dict:
     gusts = [f(k) for k in ("wmax", "gust") if f(k) is not None]
     if gusts:
         o["gust"] = np.fmax.reduce(gusts) * 2.23694 if len(gusts) > 1 else gusts[0] * 2.23694
+    # winter: liquid rate (mm/hr) split by type; snow at 10:1 when there's no model snowfall total
+    if f("prate") is not None:
+        mm = np.clip(f("prate"), 0, None) * 3600.0
+        cat = {k: (f(k) if f(k) is not None else np.zeros_like(mm)) >= 0.5 for k in ("csnow", "crain", "cfrzr", "cicep")}
+        o["snowrate"] = np.where(cat["csnow"], mm * 10 / 25.4, 0.0)
+        o["_frrate"] = np.where(cat["cfrzr"], mm / 25.4, 0.0)                        # inches of ice per hour (for the total)
+        wet = mm > 0.05
+        o["ptype"] = np.select([wet & cat["cfrzr"], wet & cat["cicep"], wet & cat["csnow"], wet & cat["crain"]], [4, 3, 2, 1], 0).astype(np.float32)
+    for k in ("asnow", "frzr"):
+        if f(k) is not None:
+            o["_" + k] = f(k)
+    if f("vis") is not None:
+        o["vis"] = np.clip(f("vis") / 1609.34, 0, 12.5)
+    if "t2" in o and "w10_u" in o:
+        T, V = o["t2"], np.hypot(o["w10_u"], o["w10_v"]) * 1.15078
+        Vp = np.power(np.maximum(V, 3), 0.16)
+        o["wchill"] = np.where((T <= 50) & (V >= 3), 35.74 + 0.6215 * T - 35.75 * Vp + 0.4275 * T * Vp, T)
     # fixed-layer STP (SPC): sbCAPE, sbLCL, 0-1 km SRH, 0-6 km bulk shear
     if all(k in o for k in ("sbcape", "lcl", "srh1", "shr6")):
         s6 = o["shr6"] / KT
@@ -325,6 +347,55 @@ def chaseable(towns) -> np.ndarray:
     tree = cKDTree([(t[2], t[3] * cx) for t in towns])
     d, _ = tree.query(np.column_stack([TLAT.ravel(), TLON.ravel() * cx]))
     return (d * 69.05 <= 50).reshape(NY, NX)
+
+
+def winter_totals(stack: dict):
+    """Snow and ice totals from the first forecast hour on (model totals when the file has them, else summed hourly rates)."""
+    if "_asnow" in stack:
+        a = np.nan_to_num(stack.pop("_asnow"), nan=0.0)
+        stack["snowacc"] = np.clip(a - a[0], 0, None) * 39.37                     # meters of snow -> inches
+    elif "snowrate" in stack:
+        stack["snowacc"] = np.cumsum(np.nan_to_num(stack["snowrate"], nan=0.0), axis=0)
+    if "_frzr" in stack:
+        a = np.nan_to_num(stack.pop("_frzr"), nan=0.0)
+        stack["iceacc"] = np.clip(a - a[0], 0, None) / 25.4                       # kg/m2 (= mm of water) -> inches
+    elif "_frrate" in stack:
+        stack["iceacc"] = np.cumsum(np.nan_to_num(stack["_frrate"], nan=0.0), axis=0)
+    stack.pop("_frrate", None)
+    for k in ("snowacc", "iceacc"):                                                 # keep no-data where HRRR has none
+        if k in stack and "t2" in stack:
+            stack[k] = np.where(np.isfinite(stack["t2"]), stack[k], np.nan)
+
+
+def find_winter(stack: dict, valids: list[datetime], towns) -> dict:
+    """Up to 3 places each with the most snow (2"+) and the most ice (0.1"+) by the end of these maps."""
+    from scipy.ndimage import maximum_filter, uniform_filter
+    out = {"snow": [], "ice": [], "from": valids[0].strftime("%Y-%m-%dT%H:%MZ"), "to": valids[-1].strftime("%Y-%m-%dT%H:%MZ")}
+    TLAT, TLON = target_grid()
+    ok = chaseable(towns)
+    if "land" in stack:
+        ok &= np.nan_to_num(np.nanmean(stack["land"], axis=0), nan=0) >= 0.6
+    for kind, key, rate, thresh in (("snow", "snowacc", "snowrate", 2.0), ("ice", "iceacc", None, 0.1)):
+        if key not in stack:
+            continue
+        tot = np.where(ok, uniform_filter(np.nan_to_num(stack[key][-1], nan=0.0), size=3), 0)
+        peaks = (tot == maximum_filter(tot, size=17)) & (tot >= thresh)
+        for val, j, i in sorted(zip(tot[peaks], *np.nonzero(peaks)), reverse=True):
+            if len(out[kind]) >= 3:
+                break
+            if any(math.hypot(TLAT[j, i] - p["lat"], (TLON[j, i] - p["lon"]) * 0.8) < 2.0 for p in out[kind]):
+                continue
+            p = {"lat": round(float(TLAT[j, i]), 3), "lon": round(float(TLON[j, i]), 3), "amount": round(float(val), 1 if kind == "snow" else 2)}
+            if rate and rate in stack:
+                series = np.nan_to_num(stack[rate][:, j, i], nan=0)
+                k = int(np.argmax(series))
+                p["peak_rate"] = round(float(series[k]), 1)
+                p["peak_at"] = valids[k].strftime("%Y-%m-%dT%H:%MZ")
+            town = near_town(p["lat"], p["lon"], towns)
+            if town:
+                p["near"] = town
+            out[kind].append(p)
+    return out
 
 
 def central_hour(valid: datetime) -> int:
@@ -475,7 +546,10 @@ def build(run: datetime, fxx: list[int], out: Path, budget_s: float, day: str) -
     blank = np.full((NY, NX), np.nan, dtype=np.float32)
     stack = {k: np.stack([hours[f].get(k, blank) for f in done]) for k in keys}
     valids = [run + timedelta(hours=f) for f in done]
-    tg = find_targets(stack, valids, load_towns(), done)
+    winter_totals(stack)
+    towns = load_towns()
+    tg = find_targets(stack, valids, towns, done)
+    tg["winter"] = find_winter(stack, valids, towns)
 
     new = out.with_name(out.name + "_new")
     shutil.rmtree(new, ignore_errors=True)
@@ -485,7 +559,7 @@ def build(run: datetime, fxx: list[int], out: Path, budget_s: float, day: str) -
         "model": "HRRR", "day": day, "run": run.strftime("%Y-%m-%dT%H:%MZ"), "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "grid": {"lat_n": LAT_N, "lon_w": LON_W, "d": D, "nx": NX, "ny": NY},
         "hours": [{"f": f, "valid": (run + timedelta(hours=f)).strftime("%Y-%m-%dT%H:%MZ")} for f in done],
-        "fields": {k: {"o": FIELDS[k][0], "s": FIELDS[k][1], "u": FIELDS[k][2], "name": FIELDS[k][3]} for k in keys if k in FIELDS},
+        "fields": {k: {"o": FIELDS[k][0], "s": FIELDS[k][1], "u": FIELDS[k][2], "name": FIELDS[k][3]} for k in sorted(stack) if k in FIELDS},
         **tg,
     }
     (new / "meta.json").write_text(json.dumps(meta, separators=(",", ":")))

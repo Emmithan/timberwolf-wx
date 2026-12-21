@@ -1,6 +1,11 @@
 {
- "version": 24,
+ "version": 25,
  "notes": [
+  {
+   "v": 25,
+   "date": "2026-12-20",
+   "msg": "Winter chase tools + model comparison"
+  },
   {
    "v": 24,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 6,
    "date": "2026-12-17",
    "msg": "Rain totals from nearby gauges"
-  },
-  {
-   "v": 5,
-   "date": "2026-12-17",
-   "msg": "Daily briefing with read-aloud"
   }
  ]
 }

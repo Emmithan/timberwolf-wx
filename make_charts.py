@@ -658,6 +658,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 <main id="chaseMain">
 <section class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🌪️ <b style="color:var(--text)">Chase</b>: HRRR guidance for storm chasers across the Plains and Midwest, updated every hour. These are model guesses, not warnings: follow the National Weather Service and drive safely.</div></section>
 <section class="card c12"><h2>🎯 Target finder</h2><div id="chTarget"><div class="muted">Loading today's targets…</div></div></section>
+<section class="card c12"><h2>🤝 Do the models agree?</h2><div id="chCmp"><div class="muted">Loading the model comparison…</div></div></section>
 <section class="card c12"><h2>📡 Live chase map</h2><div id="chLive"><div class="muted">Loading radar, warnings and storm reports…</div></div></section>
 <section class="card c12"><h2>🗺️ Chase maps (HRRR)</h2><div id="chMaps"><div class="muted">Loading the HRRR maps…</div></div></section>
 <section class="card c12"><h2>📈 Forecast sounding</h2><div id="chSnd"><div class="muted">Tap anywhere on the chase map, or a target, to see the HRRR sounding there.</div></div></section>
@@ -3327,11 +3328,20 @@ const alertUnits = t => !isF || !t ? t : t
     refc: {g: 'Storms', label: 'Simulated radar', vec: 'sm', step: true, stops: [[15, '#04e9e7', 0], [20, '#019ff4', .7], [25, '#0300f4', .75], [30, '#02fd02', .8], [35, '#01c501', .8], [40, '#008e00', .85], [45, '#fdf802', .85], [50, '#e5bc00', .9], [55, '#fd9500', .9], [60, '#fd0000', .9], [65, '#d40000', .9], [70, '#f800fd', .9]]},
     hail: {g: 'Storms', label: 'Hail size at the ground', vec: 'sm', step: true, stops: [[0.5, '#a9e34b', .75], [1, '#fcc419', .8], [1.5, '#ff922b', .85], [2, '#f03e3e', .88], [2.75, '#cc5de8', .92], [4, '#f8f0fc', .95]]},
     gust: {g: 'Storms', label: 'Strongest wind gusts', vec: 'w10', stops: [[40, '#1971c2', 0], [50, '#22b8cf', .5], [58, '#fcc419', .65], [70, '#ff922b', .75], [80, '#f03e3e', .82], [100, '#cc5de8', .88]]},
+    snowacc: {g: 'Winter', label: 'Snowfall total', vec: 'w10', stops: [[0.5, '#a5d8ff', 0], [1, '#a5d8ff', .5], [2, '#74c0fc', .6], [4, '#4dabf7', .68], [6, '#1c7ed6', .74], [8, '#5f3dc4', .8], [12, '#cc5de8', .85], [18, '#f8f0fc', .9]]},
+    snowrate: {g: 'Winter', label: 'Snowfall rate', vec: 'w10', stops: [[0.05, '#a5d8ff', 0], [0.1, '#a5d8ff', .5], [0.25, '#74c0fc', .6], [0.5, '#4dabf7', .7], [1, '#1c7ed6', .78], [2, '#5f3dc4', .85], [3, '#cc5de8', .9]]},
+    ptype: {g: 'Winter', label: 'Precipitation type', vec: 'w10', step: true, labels: {1: 'Rain', 2: 'Snow', 3: 'Sleet', 4: 'Freezing rain'},
+      stops: [[1, '#40c057', .6], [2, '#4dabf7', .8], [3, '#cc5de8', .8], [4, '#f06595', .85]]},
+    iceacc: {g: 'Winter', label: 'Ice (freezing rain) total', vec: 'w10', stops: [[0.01, '#fcc2d7', 0], [0.05, '#fcc2d7', .6], [0.1, '#f783ac', .7], [0.25, '#e64980', .8], [0.5, '#a61e4d', .88], [1, '#5c0a2b', .92]]},
+    wchill: {g: 'Winter', label: 'Wind chill', vec: 'w10', stops: [[-40, '#f8f0fc', .8], [-25, '#cc5de8', .75], [-15, '#5f3dc4', .7], [0, '#1c7ed6', .65], [15, '#4dabf7', .55], [32, '#a5d8ff', .4], [40, '#a5d8ff', 0]]},
+    vis: {g: 'Winter', label: 'Visibility (fog, blowing snow)', vec: 'w10', stops: [[0.25, '#e8590c', .75], [0.5, '#fd7e14', .65], [1, '#fcc419', .55], [3, '#ced4da', .3], [5, '#ced4da', 0]]},
     uh: {g: 'Storms', label: 'Updraft helicity (rotating storms)', vec: 'sm', step: true, stops: [[25, '#fcc419', .75], [50, '#ff922b', .82], [75, '#f03e3e', .88], [100, '#cc5de8', .92], [150, '#f8f0fc', .95]]},
   };
   CH_F.sbcape.stops = CH_F.mucape.stops = CH_F.mlcape.stops; CH_F.sbcin.stops = CH_F.mlcin.stops;
   const CH_VEC = {none: 'No arrows', sm: 'Storm motion (right mover)', shr6: '0–6 km shear vectors', w10: 'Surface wind', w850: '850 mb wind', w500: '500 mb wind'};
   const CH_QUICK = ['stp', 'scp', 'mlcape', 'mlcin', 'srh1', 'shr6', 'td2', 'refc', 'uh', 'hail', 'gust'];
+  const CH_QUICK_W = ['snowacc', 'snowrate', 'ptype', 'iceacc', 'wchill', 'vis', 'refc', 'stp', 'mlcape'];
+  const chWinter = m => !!(m && m.winter && ((m.winter.snow || []).length || (m.winter.ice || []).length)) || [11, 12, 1, 2, 3].includes(new Date().getMonth() + 1);
   const chTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago'; } catch (e) { return 'America/Chicago'; } })();
   const chT = (iso, o) => new Date(iso).toLocaleString('en-US', {timeZone: chTZ, ...o});
   const chHr = iso => chT(iso, {hour: 'numeric'});
@@ -3349,15 +3359,18 @@ const alertUnits = t => !isF || !t ? t : t
   const chVal = (k, b) => b == null || b === 255 ? null : CH.meta.fields[k].o + CH.meta.fields[k].s * b;
   async function chImg(k) {
     if (CH.img[k]) return CH.img[k];
-    const p = (async () => {
-      const r = await tfetch(`${CH.day === 'tomorrow' ? 'chase2' : 'chase'}/${k}.png?r=${encodeURIComponent(CH.meta.run)}`, {}, 45000); if (!r.ok) throw new Error(`map file ${r.status}`);
+    const p = chDecode(`${CH.day === 'tomorrow' ? 'chase2' : 'chase'}/${k}.png?r=${encodeURIComponent(CH.meta.run)}`);
+    CH.img[k] = p; p.catch(() => { delete CH.img[k]; }); return p;
+  }
+  async function chDecode(url) {
+    {
+      const r = await tfetch(url, {}, 45000); if (!r.ok) throw new Error(`map file ${r.status}`);
       const blob = await r.blob(); let src;
       if (window.createImageBitmap) { try { src = await createImageBitmap(blob, {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}); } catch (e) { src = await createImageBitmap(blob); } }
       else src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('bad image')); im.src = URL.createObjectURL(blob); });
       const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(src, 0, 0);
       const d = g.getImageData(0, 0, c.width, c.height).data, out = new Uint8Array(c.width * c.height); for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
-      return out; })();
-    CH.img[k] = p; p.catch(() => { delete CH.img[k]; }); return p;
+      return out; }
   }
   const chAt = (A, h, lat, lon) => {   // bilinear, in pixel units (null = no data)
     const G = CH.meta.grid, fx = (lon - G.lon_w) / G.d, fy = (G.lat_n - lat) / G.d; if (!A || fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return null;
@@ -3368,7 +3381,10 @@ const alertUnits = t => !isF || !t ? t : t
   // ---- drawing ----
   function chDrawTile(cv, c) {
     const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); const st = CH.cur; if (!st || !CH.meta) return;
-    const G = CH.meta.grid, n = 256 * Math.pow(2, c.z), id = g.createImageData(256, 256), d = id.data, A = st.arr, lut = st.lut, base = CH.h * G.ny * G.nx, NX = G.nx;
+    chPaint(g, c, st.arr, st.lut, CH.meta.grid, CH.h * CH.meta.grid.ny * CH.meta.grid.nx);
+  }
+  function chPaint(g, c, A, lut, G, base) {
+    const n = 256 * Math.pow(2, c.z), id = g.createImageData(256, 256), d = id.data, NX = G.nx;
     const fxs = new Float32Array(256); for (let i = 0; i < 256; i++) fxs[i] = ((c.x * 256 + i + 0.5) / n * 360 - 180 - G.lon_w) / G.d;
     let any = false;
     for (let j = 0; j < 256; j++) {
@@ -3407,7 +3423,7 @@ const alertUnits = t => !isF || !t ? t : t
   function chLegend() {
     const def = CH_F[CH.field], m = CH.meta.fields[CH.field], el = $('chLegend'); if (!el) return;
     const sw = def.stops.filter(s => s[2] > 0 || def.step).map(s => { const c = chColor(def, s[0] + (def.step ? 0.001 : 0)) || [0, 0, 0, 0];
-      return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:14px;height:12px;border-radius:3px;background:rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(c[3], .35)})"></i>${s[0]}</span>`; }).join('');
+      return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:14px;height:12px;border-radius:3px;background:rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(c[3], .35)})"></i>${def.labels ? def.labels[s[0]] : s[0]}</span>`; }).join('');
     el.innerHTML = `<b>${esc(def.label)}</b>${m.u ? ` (${m.u})` : ''}: ${sw}`;
   }
   function chTimeLabel() {
@@ -3429,12 +3445,16 @@ const alertUnits = t => !isF || !t ? t : t
   const chStop = () => { if (CH.play) { clearInterval(CH.play); CH.play = null; const b = $('chPlay'); if (b) b.textContent = '▶'; } };
   // ---- tap the map: values here + sounding button ----
   const CH_POP = [['stp', 'STP', 1], ['scp', 'SCP', 1], ['sbcape', 'SBCAPE', 0], ['mlcape', 'MLCAPE', 0], ['mlcin', 'MLCIN', 0], ['srh1', '0–1 km SRH', 0], ['srh3', '0–3 km SRH', 0],
-    ['shr6', '0–6 km shear', 0], ['lcl', 'LCL', 0], ['td2', 'Dew point', 0], ['refc', 'Sim. radar', 0], ['hail', 'Hail', 1], ['gust', 'Gusts', 0]];
+    ['shr6', '0–6 km shear', 0], ['lcl', 'LCL', 0], ['td2', 'Dew point', 0], ['refc', 'Sim. radar', 0], ['hail', 'Hail', 1], ['gust', 'Gusts', 0],
+    ['snowacc', 'Snow total', 1], ['snowrate', 'Snow rate', 1], ['ptype', 'Precip', 0], ['iceacc', 'Ice total', 2], ['wchill', 'Wind chill', 0], ['vis', 'Visibility', 1]];
+  const CH_ZERO_HIDE = new Set(['snowacc', 'snowrate', 'ptype', 'iceacc', 'hail']);
   async function chPopup(ll) {
     CH.popupAt = ll; const ks = CH_POP.map(r => r[0]).filter(k => CH.meta.fields[k]);
     let arrs; try { arrs = await Promise.all(ks.map(chImg)); } catch (e) { return; } if (CH.popupAt !== ll) return;
     const rows = ks.map((k, i) => { const v = chVal(k, chAt(arrs[i], CH.h, ll.lat, ll.lng)); const r = CH_POP.find(q => q[0] === k), u = CH.meta.fields[k].u;
-      return v == null ? '' : `<tr><td>${r[1]}</td><td style="text-align:right"><b>${v.toFixed(r[2])}</b> ${k === 'stp' || k === 'scp' ? '' : u}</td></tr>`; }).join('');
+      if (v == null || (CH_ZERO_HIDE.has(k) && v < (k === 'iceacc' ? 0.01 : 0.05))) return '';
+      if (k === 'ptype') return `<tr><td>${r[1]}</td><td style="text-align:right"><b>${CH_F.ptype.labels[Math.round(v)] || '–'}</b></td></tr>`;
+      return `<tr><td>${r[1]}</td><td style="text-align:right"><b>${v.toFixed(r[2])}</b> ${k === 'stp' || k === 'scp' ? '' : u}</td></tr>`; }).join('');
     const hr = CH.meta.hours[CH.h];
     const html = `<div style="min-width:190px"><div style="font-weight:700;margin-bottom:4px">${ll.lat.toFixed(2)}, ${ll.lng.toFixed(2)}</div>
       <div class="muted" style="font-size:12px;margin-bottom:4px">${chT(hr.valid, {weekday: 'short', hour: 'numeric'})} · HRRR</div>
@@ -3448,7 +3468,7 @@ const alertUnits = t => !isF || !t ? t : t
   function chBuildMap() {
     const box = $('chMaps'), m = CH.meta, groups = {};
     Object.keys(CH_F).filter(k => m.fields[k]).forEach(k => (groups[CH_F[k].g] = groups[CH_F[k].g] || []).push(k));
-    box.innerHTML = chDaySwitch() + `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${CH_QUICK.filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'hail' ? 'Hail' : k === 'gust' ? 'Gusts' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
+    box.innerHTML = chDaySwitch() + `<div class="simbar" id="chQuick" style="flex-wrap:wrap">${(chWinter(m) ? CH_QUICK_W : CH_QUICK).filter(k => m.fields[k]).map(k => `<button class="btn" data-k="${k}">${k === 'refc' ? 'Radar' : k === 'uh' ? 'UH' : k === 'hail' ? 'Hail' : k === 'gust' ? 'Gusts' : k === 'snowacc' ? '❄️ Snow total' : k === 'snowrate' ? 'Snow rate' : k === 'ptype' ? 'Precip type' : k === 'iceacc' ? '🧊 Ice' : k === 'wchill' ? 'Wind chill' : k === 'vis' ? 'Visibility' : k === 'td2' ? 'Dew pt' : k === 'shr6' ? 'Shear' : k === 'srh1' ? 'SRH 0–1' : k.toUpperCase()}</button>`).join('')}</div>
       <div class="simbar" style="flex-wrap:wrap"><select id="chField">${Object.entries(groups).map(([gname, ks]) => `<optgroup label="${gname}">${ks.map(k => `<option value="${k}">${esc(CH_F[k].label)}</option>`).join('')}</optgroup>`).join('')}</select>
         <button class="btn${CH.spcOn ? ' on' : ''}" id="chSpcBtn">⛈️ SPC risk</button>
         <select id="chVec">${Object.entries(CH_VEC).filter(([k]) => k === 'none' || m.fields[k + '_u']).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
@@ -3471,8 +3491,8 @@ const alertUnits = t => !isF || !t ? t : t
     map.on('click', e => chPopup(e.latlng)); map.on('popupclose', () => { CH.popupAt = null; });
     chWireSwitch(box);
     $('chSpcBtn').onclick = () => { CH.spcOn = !CH.spcOn; $('chSpcBtn').classList.toggle('on', CH.spcOn); chSpc(); };
-    $('chQuick').querySelectorAll('[data-k]').forEach(b => b.onclick = () => chSetField(b.dataset.k));
-    $('chField').onchange = e => chSetField(e.target.value);
+    $('chQuick').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { CH.userField = true; chSetField(b.dataset.k); });
+    $('chField').onchange = e => { CH.userField = true; chSetField(e.target.value); };
     $('chVec').onchange = e => { e.target.dataset.user = '1'; chSetVec(e.target.value); };
     $('chSlide').oninput = e => { chStop(); chSetHour(+e.target.value); };
     $('chPrev').onclick = () => { chStop(); chSetHour(CH.h - 1); }; $('chNext').onclick = () => { chStop(); chSetHour(CH.h + 1); };
@@ -3511,6 +3531,7 @@ const alertUnits = t => !isF || !t ? t : t
     const t1 = (m.targets || [])[0], now = Date.now();
     CH.h = day === 'tomorrow' ? Math.max(0, t1 ? m.hours.findIndex(h => h.valid === t1.best) : m.hours.findIndex(h => Date.parse(h.valid) >= Date.parse((m.window || [m.hours[0].valid])[0])))
       : Math.max(0, m.hours.findIndex(h => Date.parse(h.valid) >= now - 30 * 60e3));
+    if (!CH.userField && !(m.targets || []).length && chWinter(m) && m.fields.snowacc) CH.field = (m.winter && (m.winter.snow || []).length) || !(m.winter && (m.winter.ice || []).length) ? 'snowacc' : 'iceacc';
     chTargets(); chBuildMap(); chTimeLabel(); chSetField(m.fields[CH.field] ? CH.field : m.fields.stp ? 'stp' : Object.keys(m.fields)[0]);
     ['mlcape', 'srh1', 'shr6', 'scp'].forEach(k => { if (m.fields[k]) chImg(k).catch(() => { }); });
     if (t1) chSounding(t1.lat, t1.lon, t1.best, `${day === 'tomorrow' ? 'Tomorrow, target' : 'Target'} 1: ${(t1.near || {}).text || t1.lat + ', ' + t1.lon}`, false);
@@ -3527,6 +3548,53 @@ const alertUnits = t => !isF || !t ? t : t
       L.geoJSON(f.g, {pane: 'chSpc', interactive: false, style: {color: c.c, weight: 2.5, opacity: 1, fill: false}}).addTo(grp); });
     CH.spcLayer = grp.addTo(CH.map);
     if (note) note.innerHTML = fs.length ? `SPC Day ${CH.day === 'tomorrow' ? 2 : 1} outlook outlines: ${[...new Set(fs.map(f => f.p.LABEL))].map(l => `<b style="color:${SPC_CAT[l].c}">${SPC_CAT[l].name}</b>`).join(' · ')}` : `SPC Day ${CH.day === 'tomorrow' ? 2 : 1}: no severe risk areas.`;
+  }
+  function chWinterHtml(m, o) {
+    const w = m.winter; if (!w || !chWinter(m)) return '';
+    const by = `${chT(w.to, {weekday: 'short', hour: 'numeric'})} ${chZone(w.to)}`;
+    const row = (p, i, kind) => `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px">
+        <div style="font-size:16px;font-weight:700">${kind === 'snow' ? '❄️' : '🧊'} ${kind === 'snow' ? `${p.amount}" of snow` : `${p.amount}" of ice`} · ${esc((p.near || {}).text || `${p.lat}, ${p.lon}`)}</div>
+        <div class="muted" style="font-size:13px;margin:4px 0 8px">${p.peak_rate ? `Heaviest around ${chT(p.peak_at, {weekday: 'short', hour: 'numeric'})} at up to ${p.peak_rate}"/hr · ` : ''}${Math.round(chMi(o.lat, o.lon, p.lat, p.lon))} mi from ${esc(o.name)}</div>
+        <button class="btn" data-wshow="${kind}:${i}">🗺️ Show on map</button></div>`;
+    const snow = (w.snow || []).map((p, i) => row(p, i, 'snow')).join(''), ice = (w.ice || []).map((p, i) => row(p, i, 'ice')).join('');
+    return `<h3 style="margin:14px 0 8px;font-size:16px">❄️ Winter weather by ${by}</h3>${snow || ice ? snow + ice :
+      `<div class="muted" style="margin-bottom:8px">No big snow (2"+) or ice (0.1"+) in these maps.</div>`}
+      <div class="muted" style="font-size:12px;margin-bottom:6px">Totals from the HRRR, counted from the first hour of these maps. Snow amounts depend a lot on the snow-to-liquid ratio; check your NWS office's forecast for the official numbers.</div>`;
+  }
+  // ---- "Do the models agree?": HRRR vs RRFS vs RAP for the next chase window (chase_cmp/, made by chase_compare.py) ----
+  async function chCompare() {
+    const box = $('chCmp'); if (!box) return; let j;
+    try { const r = await tfetch(`chase_cmp/compare.json?t=${Math.floor(Date.now() / 120e3)}`, {cache: 'no-store'}, 20000); if (!r.ok) throw new Error(r.status === 404 ? 'not made yet' : `status ${r.status}`); j = await r.json(); }
+    catch (e) { box.innerHTML = `<div class="muted">The model comparison isn't available yet (${esc(e.message)}).</div>`; return; }
+    const when = `${chT(j.window[0], {weekday: 'short'})} ${chHr(j.window[0])}–${chHr(j.window[1])} ${chZone(j.window[1])}`;
+    if (j.note) { box.innerHTML = `<div class="muted">${esc(j.note)} <span style="font-size:12px">(Chase window: ${when}.)</span></div>`; return; }
+    const ic = /^Models agree/.test(j.verdict) ? '✅' : /roughly/.test(j.verdict) ? '🤏' : /disagree|Only/.test(j.verdict) ? '⚠️' : '😴';
+    const names = Object.keys(j.models), COL = {HRRR: '#ff9f1c', RRFS: '#4dabf7', RAP: '#e377c2'};
+    box.innerHTML = `<div style="font-size:17px;margin-bottom:10px">${ic} ${esc(j.verdict)}</div>
+      <div style="overflow-x:auto"><table><tr><th style="text-align:left">Model</th><th style="text-align:left">Top target</th><th>Setup</th><th>Best</th></tr>${names.map(n => { const m = j.models[n], t = (m.targets || [])[0];
+        return `<tr><td style="text-align:left"><b style="color:${COL[n] || 'var(--text)'}">${n}</b><br><span class="muted" style="font-size:12px">${m.res || ''}${m.run ? ` · ${m.run.slice(11, 13)}Z run` : ''}</span></td>
+          <td style="text-align:left">${t ? esc((t.near || {}).text || `${t.lat}, ${t.lon}`) : `<span class="muted">${esc(m.note || 'No target')}</span>`}</td>
+          <td>${t ? `${t.kind === 'tornado' ? 'STP' : 'SCP'} ${t.kind === 'tornado' ? t.stp ?? t.score : t.scp ?? t.score}` : '–'}</td><td>${t ? (t.from === t.to ? chHr(t.best) : `${chHr(t.from)}–${chHr(t.to)}`) : '–'}</td></tr>`; }).join('')}</table></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px">${names.map(n => `<div><div style="font-weight:700;color:${COL[n] || 'var(--text)'};margin-bottom:4px">${n}: highest STP</div>
+        <div id="chCmp_${n}" style="height:240px;border-radius:10px;border:1px solid var(--line)"></div></div>`).join('')}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Each map shows the highest STP during the chase window (${when}); 🎯 = that model's targets. Move one map and the others follow.
+        RRFS (3 km) replaced the NAM in Nov 2026; the RAP is coarser (13 km), so its STP looks smoother. When all three put the target in the same place, trust it more.</div>`;
+    const maps = [], lut = (() => { const save = CH.meta; CH.meta = {fields: {stp: j.stp}}; const l = chLut('stp'); CH.meta = save; return l; })();
+    let syncing = false;
+    for (const n of names) {
+      const el = $(`chCmp_${n}`); if (!el) continue;
+      const map = L.map(el, {zoomControl: false, attributionControl: false, minZoom: 4, maxZoom: 9}); map.fitBounds([[32, -103], [45, -88]]);
+      L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map); map.createPane('cf'); map.getPane('cf').style.zIndex = 380; map.getPane('cf').style.pointerEvents = 'none';
+      map.createPane('labels'); map.getPane('labels').style.zIndex = 650; map.getPane('labels').style.pointerEvents = 'none'; L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
+      chDecode(`chase_cmp/stp_${n}.png?m=${encodeURIComponent(j.made)}`).then(A => {
+        new (L.GridLayer.extend({createTile(c) { const t = document.createElement('canvas'); t.width = t.height = 256; chPaint(t.getContext('2d'), c, A, lut, j.grid, 0); return t; }}))({pane: 'cf', opacity: 0.85}).addTo(map);
+      }).catch(() => { });
+      (j.models[n].targets || []).forEach((t, i) => L.marker([t.lat, t.lon], {icon: L.divIcon({className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+        html: `<div style="width:22px;height:22px;border-radius:50%;background:rgba(15,23,32,.85);border:2px solid ${COL[n] || '#ff9f1c'};font-size:11px;display:flex;align-items:center;justify-content:center">🎯</div>`})})
+        .bindTooltip(`${n} #${i + 1}: ${(t.near || {}).text || ''}`, {direction: 'top', className: 'simlbl'}).addTo(map));
+      map.on('move', () => { if (syncing) return; syncing = true; maps.forEach(o => { if (o !== map) o.setView(map.getCenter(), map.getZoom(), {animate: false}); }); syncing = false; });
+      maps.push(map);
+    }
   }
   function chTargets() {
     const box = $('chTarget'), m = CH.meta, o = CH.origin || (CH.origin = chOriginDefault());
@@ -3552,9 +3620,13 @@ const alertUnits = t => !isF || !t ? t : t
       <div class="muted" style="margin-bottom:10px">Where the HRRR puts the best ingredients for tornadoes (STP) or supercells (SCP) during chase hours, ${win}, across the Plains and Midwest.</div>
       ${CH.day === 'tomorrow' ? `<div class="muted" style="font-size:12px;margin:-4px 0 10px">Tomorrow's guidance comes from the ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} HRRR run (a day ahead: expect the target to shift).</div>` : ''}
       ${(m.targets || []).length ? m.targets.map(card).join('') : `<div style="font-size:16px;margin-bottom:8px">😴 ${esc(m.note || 'No clear target today.')}</div>`}
+      ${chWinterHtml(m, o)}
       <div class="simbar" style="margin-top:6px"><span class="muted">Distances from <b style="color:var(--text)">${esc(o.name)}</b></span> <button class="btn" id="chGps">📍 Use my location</button></div>
       <div class="muted" style="font-size:12px;margin-top:6px">Model guidance, not a forecast of where storms will be: storms often form along boundaries the model misses. Check SPC outlooks and mesoscale discussions, follow National Weather Service warnings, and never drive into a storm's core or flooded roads.</div>`;
     chWireSwitch(box);
+    box.querySelectorAll('[data-wshow]').forEach(b => b.onclick = () => { const [kind, i] = b.dataset.wshow.split(':'), p = m.winter[kind][+i];
+      chSetHour(m.hours.length - 1); chSetField(kind === 'snow' ? 'snowacc' : 'iceacc'); CH.map.setView([p.lat, p.lon], 7);
+      $('chMaps').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => chPopup(L.latLng(p.lat, p.lon)), 500); });
     box.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const t = m.targets[+b.dataset.show]; chSetHour(Math.max(0, m.hours.findIndex(h => h.valid === t.best)));
       if (t.kind === 'tornado') chSetField('stp'); else chSetField('scp');
       CH.map.setView([t.lat, t.lon], 7); $('chMaps').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => chPopup(L.latLng(t.lat, t.lon)), 500); });
@@ -3629,6 +3701,7 @@ const alertUnits = t => !isF || !t ? t : t
       const msg = `<div class="muted">The chase maps aren't available yet (${esc(e.message)}). The cloud makes them from each new HRRR run, every hour. <a href="#" data-retry style="color:#74c0fc">Try again</a></div>`;
       ['chTarget', 'chMaps'].forEach(id => { $(id).innerHTML = msg; $(id).querySelector('[data-retry]').onclick = ev => { ev.preventDefault(); chaseStart(); }; }); return; }
     const m = CH.meta; CH.meta = null; await chSwitch('today').catch(() => { }); if (!CH.meta) CH.meta = m;
+    chCompare();
   }
   window.addEventListener('tw-tab', e => { if (e.detail === 'chase') chaseStart(); else chStop(); });
   if (document.body.classList.contains('tC')) setTimeout(chaseStart, 0);

@@ -17,7 +17,7 @@ window.TW_ES = (() => {
     'why timberwolf wx?': '¿Por qué Timberwolf Wx?', 'location': 'Ubicación', 'add a location': 'Agregar una ubicación', 'all soundings': 'Todos los sondeos',
     'five models, graded against real weather balloons and airport observations.': 'Cinco modelos, calificados contra globos meteorológicos y observaciones de aeropuertos reales.',
     '🏠 weather': '🏠 Tiempo', '🌪️ chase': '🌪️ Caza', '🔬 research': '🔬 Investigación', '🎯 target finder': '🎯 Buscador de objetivos',
-    '🗺️ chase maps (hrrr)': '🗺️ Mapas de caza (HRRR)', '📡 live chase map': '📡 Mapa de caza en vivo', '🩺 data health': '🩺 Estado de los datos', 'recap': 'Resumen', 'save image': 'Guardar imagen', '📓 chase log': '📓 Registro de caza', 'past chases': 'Cazas anteriores', '📈 forecast sounding': '📈 Sondeo pronosticado', 'use my location': 'Usar mi ubicación',
+    '🗺️ chase maps (hrrr)': '🗺️ Mapas de caza (HRRR)', '📡 live chase map': '📡 Mapa de caza en vivo', '🩺 data health': '🩺 Estado de los datos', '🤝 do the models agree?': '🤝 ¿Coinciden los modelos?', 'recap': 'Resumen', 'save image': 'Guardar imagen', '📓 chase log': '📓 Registro de caza', 'past chases': 'Cazas anteriores', '📈 forecast sounding': '📈 Sondeo pronosticado', 'use my location': 'Usar mi ubicación',
     'show on map': 'Ver en el mapa', 'sounding here': 'Sondeo aquí', 'directions': 'Cómo llegar', 'sounding': 'Sondeo',
     // --- settings, menu, buttons
     'settings': 'Configuración', 'settings (alerts, units)': 'Configuración (alertas, unidades)', 'jump to': 'Ir a', 'back to top': 'Volver arriba', 'locations': 'Ubicaciones',

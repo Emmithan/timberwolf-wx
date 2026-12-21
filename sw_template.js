@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     if (url.pathname.endsWith('/version.json')) return;              // always straight from the server
-    if (/\/chase2?\//.test(url.pathname)) return;                     // chase maps change every hour: never stored
+    if (/\/chase(2|_cmp)?\//.test(url.pathname)) return;                     // chase maps change every hour: never stored
     if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html'))
       return e.respondWith(fresh(req, new URL('./', location).href));
     if (/\.(json|webmanifest)$/.test(url.pathname)) return e.respondWith(fresh(req));
