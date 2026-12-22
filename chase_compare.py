@@ -3,7 +3,7 @@
 "Do the models agree?" for the Chase tab: today's (or tomorrow's) chase targets from HRRR, RRFS and RAP side by side.
 
 Runs every hour after chase_data.py (light lane). Cheap on quiet days: when the HRRR shows no severe setup
-for the next chase window (1-10 PM Central), it writes a short note and downloads nothing.
+for the next chase window (noon-10 PM Central), it writes a short note and downloads nothing.
 Otherwise it grabs only the fields needed for STP / SCP from the newest RRFS and RAP runs, for the chase-window
 hours, puts them on the same Plains + Midwest grid as the chase maps and ranks targets the same way.
 
@@ -47,13 +47,13 @@ SEARCH = "|".join(RAWC.values())
 
 
 def window(now: datetime | None = None):
-    """The next chase window: 1-10 PM Central today, or tomorrow once it's past 9 PM."""
+    """The next chase window: noon-10 PM Central today, or tomorrow once it's past 9 PM."""
     from zoneinfo import ZoneInfo
     ct = ZoneInfo("America/Chicago")
     now = now or datetime.now(timezone.utc)
     loc = now.astimezone(ct)
     day = loc.date() if loc.hour < 21 else loc.date() + timedelta(days=1)
-    hrs = [datetime(day.year, day.month, day.day, h, tzinfo=ct).astimezone(timezone.utc) for h in range(13, 23)]
+    hrs = [datetime(day.year, day.month, day.day, h, tzinfo=ct).astimezone(timezone.utc) for h in range(12, 23)]
     first = now.replace(minute=0, second=0, microsecond=0)
     hrs = [h for h in hrs if h >= first] or hrs[-3:]
     return ("today" if day == loc.date() else "tomorrow"), hrs

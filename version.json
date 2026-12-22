@@ -1,6 +1,11 @@
 {
- "version": 26,
+ "version": 27,
  "notes": [
+  {
+   "v": 27,
+   "date": "2026-12-21",
+   "msg": "Chase tab covers the lower 48"
+  },
   {
    "v": 26,
    "date": "2026-12-20",
@@ -95,11 +100,6 @@
    "v": 8,
    "date": "2026-12-18",
    "msg": "Garden and lawn + Sky tonight"
-  },
-  {
-   "v": 7,
-   "date": "2026-12-17",
-   "msg": "What to wear"
   }
  ]
 }

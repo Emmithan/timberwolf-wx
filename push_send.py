@@ -387,11 +387,26 @@ def chase_hours(t: dict, lang="en") -> str:
     return f"{h(a)}–{h(b)} {ap(b)}" if ap(a) == ap(b) else f"{h(a)} {ap(a)}–{h(b)} {ap(b)}"
 
 
-def chase_msg(meta: dict, when: str):
-    good = [t for t in meta.get("targets", []) if CHASE_WORTH(t)]
-    if not good:
+CHASE_RANGE_MI = 500      # only tell a phone about targets within a long day's drive of its places
+
+
+def chase_pick(meta: dict, mine: list):
+    """Best worthwhile target within range of any of this phone's places, plus how far away it is (None if nothing)."""
+    homes = [pt for p in (mine or ["kc"]) for pt in place_points(p)] or POINTS
+    best = None
+    for t in [t for t in meta.get("targets", []) if CHASE_WORTH(t)]:
+        mi = min(math.hypot(t["lat"] - h[1], (t["lon"] - h[2]) * math.cos(math.radians(h[1]))) * 69.05 for h in homes)
+        if mi <= CHASE_RANGE_MI and best is None:
+            best = (t, mi, min(homes, key=lambda h: math.hypot(t["lat"] - h[1], (t["lon"] - h[2]) * math.cos(math.radians(h[1]))))[0])
+    return best
+
+
+def chase_msg(meta: dict, when: str, mine: list | None = None):
+    pick = chase_pick(meta, mine)
+    if not pick:
         return None
-    t = good[0]
+    t, dist, home = pick
+    good = [x for x in meta.get("targets", []) if CHASE_WORTH(x)]
     nr = t.get("near") or {}
     if nr.get("dir"):        # "33 mi ENE of Great Bend, KS"
         where_en = f"{nr['mi']} mi {nr['dir']} of {nr['town']}"
@@ -407,8 +422,9 @@ def chase_msg(meta: dict, when: str):
     kind_en, kind_es = ("Tornado setup", "Ambiente para tornados") if t.get("kind") == "tornado" else ("Supercell setup", "Ambiente para supercélulas")
     title = {"en": f"🎯 {'Chase day' if when == 'today' else 'Tomorrow could be a chase day'}: {where_en}",
              "es": f"🎯 {'Día de caza' if when == 'today' else 'Mañana podría ser día de caza'}: {where_es}"}
-    body = {"en": f"{kind_en} ({num}), best {chase_hours(t)}.{storms_en}" + (f" {more} more target{'s' if more > 1 else ''}." if more else "") + " Open the Chase tab for maps.",
-            "es": f"{kind_es} ({num}), mejor {chase_hours(t, 'es').rstrip('.')}.{storms_es}" + (f" {more} objetivo{'s' if more > 1 else ''} más." if more else "") + " Abre la pestaña Caza para ver los mapas."}
+    away_en, away_es = f" About {round(dist, -1):.0f} mi from {home}.", f" A unas {round(dist, -1):.0f} mi de {home}."
+    body = {"en": f"{kind_en} ({num}), best {chase_hours(t)}.{storms_en}{away_en}" + (f" {more} more target{'s' if more > 1 else ''}." if more else "") + " Open the Chase tab for maps.",
+            "es": f"{kind_es} ({num}), mejor {chase_hours(t, 'es').rstrip('.')}.{storms_es}{away_es}" + (f" {more} objetivo{'s' if more > 1 else ''} más." if more else "") + " Abre la pestaña Caza para ver los mapas."}
     return title, body
 
 
@@ -433,11 +449,13 @@ def do_chase(box, vapid, st) -> bool:
         if not win or datetime.fromisoformat(win[0].replace("Z", "+00:00")).astimezone(TZ).date() != day:
             log.info("chase %s: maps aren't for %s yet", when, day)
             continue
-        msg = chase_msg(meta, when)
-        if not msg:
+        if not [t for t in meta.get("targets", []) if CHASE_WORTH(t)]:
             log.info("chase %s: no real target, no heads-up", when)
             continue
-        send(box, vapid, "chase", msg[0], msg[1], tag=f"chase-{day}", ttl=6 * 3600, url=SITE + "#chase")
+        part = lambda i, lang: (lambda mine: (chase_msg(meta, when, mine) or ({"en": "", "es": ""},) * 2)[i][lang])
+        n = send(box, vapid, "chase", {"en": part(0, "en"), "es": part(0, "es")}, {"en": part(1, "en"), "es": part(1, "es")},
+                 tag=f"chase-{day}", ttl=6 * 3600, url=SITE + "#chase", who=lambda sub: chase_pick(meta, sub.get("p") or ["kc"]) is not None)
+        log.info("chase %s: heads-up sent to %d phone(s) with a target in range", when, n)
         st[key] = 1
         changed = True
     return changed

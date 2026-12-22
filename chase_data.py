@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Storm chaser data for the Chase tab: HRRR severe-weather parameter maps over the Plains + Midwest,
+Storm chaser data for the Chase tab: HRRR severe-weather and winter maps over the lower 48,
 and "today's target" areas.
 
 Runs every hour in the cloud (light lane). Takes the newest HRRR run that already reaches 18 hours,
@@ -38,14 +38,14 @@ OUT = HERE / "data" / "chase"           # today (newest hourly run, 0-18 h)
 OUT2 = HERE / "data" / "chase2"         # tomorrow (newest 48 h run)
 TOWNS = HERE / "chase_towns.json"
 
-# Plains + Midwest, 0.125 degree grid (about 14 km), north row first
-LAT_N, LAT_S, LON_W, LON_E, D = 49.5, 26.0, -106.0, -82.0, 0.125
+# the lower 48, 0.15 degree grid (about 16 km), north row first
+LAT_N, LAT_S, LON_W, LON_E, D = 50.0, 24.0, -125.5, -66.55, 0.15
 NY, NX = int(round((LAT_N - LAT_S) / D)) + 1, int(round((LON_E - LON_W) / D)) + 1
 FXX = list(range(0, 19))
 BUDGET_S = float(os.environ.get("TW_CHASE_BUDGET", 480))      # today: stop adding hours after this long
 BUDGET2_S = float(os.environ.get("TW_CHASE_BUDGET2", 360))    # tomorrow
 KT = 1.943844
-FORMAT = 3               # bump whenever the fields or meta.json change, so old maps get rebuilt right away
+FORMAT = 4               # bump whenever the fields or meta.json change, so old maps get rebuilt right away
 
 # HRRR wrfsfc fields (searched in Herbie's inventory, in file order)
 RAW = {
@@ -410,7 +410,12 @@ def central_hour(valid: datetime) -> int:
 def find_targets(stack: dict, valids: list[datetime], towns, fxx: list[int]) -> dict:
     """Up to 3 areas with the best tornado (STP) or supercell (SCP) ingredients during chase hours."""
     from scipy.ndimage import maximum_filter, uniform_filter
-    win = [i for i, v in enumerate(valids) if 13 <= central_hour(v) <= 22] or list(range(len(valids)))
+    # chase hours of one day only (the first one these maps reach): about 1-11 PM Eastern, 10 AM-8 PM Pacific
+    def cday(v):
+        from zoneinfo import ZoneInfo
+        return v.astimezone(ZoneInfo("America/Chicago")).date()
+    ok_h = [i for i, v in enumerate(valids) if 12 <= central_hour(v) <= 22]
+    win = [i for i in ok_h if cday(valids[i]) == cday(valids[ok_h[0]])] if ok_h else list(range(len(valids)))
     res = {"window": [valids[win[0]].strftime("%Y-%m-%dT%H:%MZ"), valids[win[-1]].strftime("%Y-%m-%dT%H:%MZ")], "targets": []}
     if "stp" not in stack or "scp" not in stack:
         res["note"] = "Not enough HRRR fields to rank targets this hour."
@@ -480,7 +485,7 @@ def find_targets(stack: dict, valids: list[datetime], towns, fxx: list[int]) -> 
             break                                    # tornado targets found: don't pad with supercell-only ones
     res["targets"] = picks
     if not picks:
-        res["note"] = "No clear target: tornado and supercell ingredients are weak across the Plains and Midwest during chase hours."
+        res["note"] = "No clear target: tornado and supercell ingredients are weak across the lower 48 during chase hours."
     return res
 
 

@@ -656,7 +656,7 @@ html.text-l body{zoom:1.12}html.text-xl body{zoom:1.25}
 <section data-tab="research" class="card c12"><h2>All soundings</h2><div style="overflow-x:auto"><table id="all"></table></div></section>
 </main>
 <main id="chaseMain">
-<section class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🌪️ <b style="color:var(--text)">Chase</b>: HRRR guidance for storm chasers across the Plains and Midwest, updated every hour. These are model guesses, not warnings: follow the National Weather Service and drive safely.</div></section>
+<section class="card c12" style="padding:12px 16px"><div class="muted" style="font-size:14px">🌪️ <b style="color:var(--text)">Chase</b>: HRRR guidance for storm chasers across the lower 48, updated every hour. These are model guesses, not warnings: follow the National Weather Service and drive safely.</div></section>
 <section class="card c12"><h2>🎯 Target finder</h2><div id="chTarget"><div class="muted">Loading today's targets…</div></div></section>
 <section class="card c12"><h2>🤝 Do the models agree?</h2><div id="chCmp"><div class="muted">Loading the model comparison…</div></div></section>
 <section class="card c12"><h2>📡 Live chase map</h2><div id="chLive"><div class="muted">Loading radar, warnings and storm reports…</div></div></section>
@@ -3213,7 +3213,7 @@ const alertUnits = t => !isF || !t ? t : t
   const PUSH_TOPICS = [['warnings', '🌪️ Warnings', 'tornado, severe storm, flash flood, winter storm, blizzard, ice'], ['watches', '🔶 Watches & advisories', 'tornado/severe watches, winter weather, wind chill, heat'],
     ['morning', '☀️ Morning briefing', 'one message around 6–7 AM'], ['outlook', '⛈️ Storm outlook heads-up', 'when severe storms are a level 2+ risk today or tomorrow'],
     ['banner', '📊 Current conditions banner', 'temperature, wind and humidity for your primary location, quietly updated every hour'],
-    ['chase', '🎯 Chase-day heads-up', "for storm chasers: today's target around 7-10 AM, tomorrow's around 6-9 PM, only when there's a real setup in the Plains or Midwest"]];
+    ['chase', '🎯 Chase-day heads-up', "for storm chasers: today's target around 7-10 AM, tomorrow's around 6-9 PM, only when there's a real setup within about 500 miles of your places"]];
   // Olathe & Gardner plus up to 5 saved cities, as 'Name|lat,lon'
   const pushKey = p => `${String(p.name).split(',')[0].replace(/[^\p{L}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'City'}|${(+p.lat).toFixed(3)},${(+p.lon).toFixed(3)}`;
   const pushPlaces = () => ['kc', ...places.slice(0, 5).map(pushKey)];
@@ -3478,10 +3478,10 @@ const alertUnits = t => !isF || !t ? t : t
       <div id="chTime" style="margin-top:2px"></div>
       <div id="chLegend" class="muted" style="font-size:12px;margin-top:8px;line-height:1.9"></div>
       <div id="chNote" class="muted" style="font-size:12px"></div><div id="chSpcNote" class="muted" style="font-size:12px"></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">Tap anywhere for the numbers there and a forecast sounding. HRRR ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} run (${m.run.slice(11, 13)}Z) · about 14 km grid ·
+      <div class="muted" style="font-size:12px;margin-top:6px">Tap anywhere for the numbers there and a forecast sounding. HRRR ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} run (${m.run.slice(11, 13)}Z) · about 16 km grid ·
         STP and SCP are the fixed-layer versions. Arrows: ${esc(CH_VEC.sm.toLowerCase())} / shear point where they go; barbs show where wind comes from (kt).</div>`;
-    const map = CH.map = L.map('chMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 10, maxBounds: [[20, -115], [55, -72]], maxBoundsViscosity: 0.8});
-    map.fitBounds([[31.5, -103.5], [46, -87]]);
+    const map = CH.map = L.map('chMap', {zoomControl: true, attributionControl: false, minZoom: 3, maxZoom: 10, maxBounds: [[17, -135], [56, -58]], maxBoundsViscosity: 0.8});
+    map.fitBounds([[25, -124], [49, -67]]);
     L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map);
     [['chFill', 380], ['chVecs', 430], ['chSpc', 440], ['labels', 650], ['chMarks', 660]].forEach(([p, z]) => { map.createPane(p); map.getPane(p).style.zIndex = z; if (p !== 'chMarks') map.getPane(p).style.pointerEvents = 'none'; });
     L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
@@ -3583,7 +3583,7 @@ const alertUnits = t => !isF || !t ? t : t
     let syncing = false;
     for (const n of names) {
       const el = $(`chCmp_${n}`); if (!el) continue;
-      const map = L.map(el, {zoomControl: false, attributionControl: false, minZoom: 4, maxZoom: 9}); map.fitBounds([[32, -103], [45, -88]]);
+      const map = L.map(el, {zoomControl: false, attributionControl: false, minZoom: 3, maxZoom: 9}); map.fitBounds([[25, -124], [49, -67]]);
       L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map); map.createPane('cf'); map.getPane('cf').style.zIndex = 380; map.getPane('cf').style.pointerEvents = 'none';
       map.createPane('labels'); map.getPane('labels').style.zIndex = 650; map.getPane('labels').style.pointerEvents = 'none'; L.tileLayer(TWMAP.ref, {maxZoom: 16, pane: 'labels'}).addTo(map);
       chDecode(`chase_cmp/stp_${n}.png?m=${encodeURIComponent(j.made)}`).then(A => {
@@ -3617,7 +3617,7 @@ const alertUnits = t => !isF || !t ? t : t
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${i}">🗺️ Show on map</button><button class="btn" data-snd="${i}">📈 Sounding</button>
           <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lon}&destination=${t.lat},${t.lon}">🧭 Directions</a></div></div>`; };
     box.innerHTML = chDaySwitch() + `${age > (CH.day === 'tomorrow' ? 11 : 5) ? `<div class="muted" style="margin-bottom:8px;color:#ffb347">⚠️ These are from an older HRRR run (${Math.round(age)} hours ago); the cloud may have had trouble downloading newer ones.</div>` : ''}
-      <div class="muted" style="margin-bottom:10px">Where the HRRR puts the best ingredients for tornadoes (STP) or supercells (SCP) during chase hours, ${win}, across the Plains and Midwest.</div>
+      <div class="muted" style="margin-bottom:10px">Where the HRRR puts the best ingredients for tornadoes (STP) or supercells (SCP) during chase hours, ${win}, anywhere in the lower 48.</div>
       ${CH.day === 'tomorrow' ? `<div class="muted" style="font-size:12px;margin:-4px 0 10px">Tomorrow's guidance comes from the ${chT(m.run, {weekday: 'short', hour: 'numeric'})} ${chZone(m.run)} HRRR run (a day ahead: expect the target to shift).</div>` : ''}
       ${(m.targets || []).length ? m.targets.map(card).join('') : `<div style="font-size:16px;margin-bottom:8px">😴 ${esc(m.note || 'No clear target today.')}</div>`}
       ${chWinterHtml(m, o)}
@@ -3754,8 +3754,11 @@ const alertUnits = t => !isF || !t ? t : t
     watch: () => lvJson(`${IEM_API}spc_watch_outline.geojson`).then(j => j.features || []),
     md: () => lvJson(`${IEM_API}nws/spc_mcd.geojson?hours=6`).then(j => (j.features || []).filter(f => !f.properties.expire || Date.parse(f.properties.expire) > Date.now())),
     lsr: () => { const e = new Date(), s = new Date(e - LIVE.lsrHours * 3600e3), z = d => d.toISOString().slice(0, 16) + 'Z';
-      return lvJson(`${IEM_API}nws/lsrs_by_point.geojson?lat=38.5&lon=-94&radius_miles=999&begints=${z(s)}&endts=${z(e)}`, 30000)
-        .then(j => (j.features || []).filter(f => lsrKind(f.properties.typetext))); },
+      const seen = new Set();
+      return Promise.all([[39.5, -110], [37.5, -84]].map(([la, lo]) => lvJson(`${IEM_API}nws/lsrs_by_point.geojson?lat=${la}&lon=${lo}&radius_miles=999&begints=${z(s)}&endts=${z(e)}`, 30000)
+          .then(j => j.features || []).catch(() => null)))
+        .then(parts => { if (parts.every(x => x === null)) throw new Error('failed');
+          return parts.flat().filter(f => f && lsrKind(f.properties.typetext)).filter(f => { const p = f.properties, k = `${p.valid}|${p.lat}|${p.lon}|${p.typetext}`; if (seen.has(k)) return false; seen.add(k); return true; }); }); },
   };
   async function lvRefresh(force) {
     const now = Date.now(), status = [];
@@ -3836,10 +3839,7 @@ const alertUnits = t => !isF || !t ? t : t
   // visible only when the sun is well up over the whole view (otherwise half the map goes dark at sunset), else infrared
   const lvSatKind = () => { if (LIVE.satPick !== 'auto') return LIVE.satPick; const b = LIVE.map.getBounds();
     return [[b.getNorth(), b.getWest()], [b.getNorth(), b.getEast()], [b.getSouth(), b.getWest()], [b.getSouth(), b.getEast()]].every(([la, lo]) => lvSunUp(la, lo)) ? 'visible' : 'infrared'; };
-  const LV_STATES = {TX: [25.8, -106.7, 36.6, -93.5], OK: [33.6, -103, 37, -94.4], KS: [37, -102.1, 40, -94.6], NE: [40, -104.1, 43, -95.3], SD: [42.5, -104.1, 45.9, -96.4], ND: [45.9, -104.1, 49, -96.5],
-    MN: [43.5, -97.3, 49.4, -89.5], IA: [40.4, -96.7, 43.5, -90.1], MO: [36, -95.8, 40.6, -89.1], AR: [33, -94.7, 36.5, -89.6], LA: [28.9, -94.1, 33, -88.8], MS: [30.2, -91.7, 35, -88.1],
-    AL: [30.2, -88.5, 35, -84.9], TN: [35, -90.3, 36.7, -81.6], KY: [36.5, -89.6, 39.2, -81.9], IL: [36.9, -91.6, 42.5, -87.0], IN: [37.8, -88.1, 41.8, -84.8], OH: [38.4, -84.9, 42, -80.5],
-    MI: [41.7, -90.5, 48.3, -82.4], WI: [42.5, -92.9, 47.1, -86.8], CO: [37, -109.1, 41, -102], WY: [41, -111.1, 45, -104], MT: [44.4, -116.1, 49, -104], NM: [31.3, -109.1, 37, -103]};
+  const LV_STATES = {AL: [30.2, -88.5, 35, -84.9], AZ: [31.3, -114.8, 37, -109], AR: [33, -94.7, 36.5, -89.6], CA: [32.5, -124.5, 42, -114.1], CO: [37, -109.1, 41, -102], CT: [40.9, -73.8, 42.1, -71.8], DE: [38.4, -75.8, 39.9, -75], FL: [24.5, -87.7, 31, -80], GA: [30.4, -85.6, 35, -80.8], ID: [42, -117.3, 49, -111], IL: [36.9, -91.6, 42.5, -87], IN: [37.8, -88.1, 41.8, -84.8], IA: [40.4, -96.7, 43.5, -90.1], KS: [37, -102.1, 40, -94.6], KY: [36.5, -89.6, 39.2, -81.9], LA: [28.9, -94.1, 33, -88.8], ME: [43, -71.1, 47.5, -66.9], MD: [37.9, -79.5, 39.8, -75], MA: [41.2, -73.5, 42.9, -69.9], MI: [41.7, -90.5, 48.3, -82.4], MN: [43.5, -97.3, 49.4, -89.5], MS: [30.2, -91.7, 35, -88.1], MO: [36, -95.8, 40.6, -89.1], MT: [44.4, -116.1, 49, -104], NE: [40, -104.1, 43, -95.3], NV: [35, -120, 42, -114], NH: [42.7, -72.6, 45.3, -70.6], NJ: [38.9, -75.6, 41.4, -73.9], NM: [31.3, -109.1, 37, -103], NY: [40.5, -79.8, 45, -71.8], NC: [33.8, -84.3, 36.6, -75.4], ND: [45.9, -104.1, 49, -96.5], OH: [38.4, -84.9, 42, -80.5], OK: [33.6, -103, 37, -94.4], OR: [42, -124.6, 46.3, -116.5], PA: [39.7, -80.6, 42.3, -74.7], RI: [41.1, -71.9, 42, -71.1], SC: [32, -83.4, 35.2, -78.5], SD: [42.5, -104.1, 45.9, -96.4], TN: [35, -90.3, 36.7, -81.6], TX: [25.8, -106.7, 36.6, -93.5], UT: [37, -114.1, 42, -109], VT: [42.7, -73.5, 45, -71.5], VA: [36.5, -83.7, 39.5, -75.2], WA: [45.5, -124.8, 49, -116.9], WV: [37.2, -82.7, 40.7, -77.7], WI: [42.5, -92.9, 47.1, -86.8], WY: [41, -111.1, 45, -104]};
   async function lvObsLoad() {
     lvObsNote(); if (!LIVE.on.obs || !LIVE.map || LIVE.map.getZoom() < 6) return; const b = LIVE.map.getBounds();
     const want = Object.entries(LV_STATES).filter(([, x]) => x[0] < b.getNorth() && x[2] > b.getSouth() && x[1] < b.getEast() && x[3] > b.getWest()).map(([s]) => s)
@@ -3872,17 +3872,8 @@ const alertUnits = t => !isF || !t ? t : t
       if (o.k != null && o.r != null) barb(g, x, y, o.r, o.k, light ? '#111' : '#f1f3f5'); else { g.fillStyle = light ? '#111' : '#f1f3f5'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
       g.shadowBlur = 0; });
   }
-  // WSR-88D sites across the Plains and Midwest (IEM uses the 3-letter id)
-  const NEXRAD = {AMA: [35.233, -101.709], LBB: [33.654, -101.814], MAF: [31.943, -102.189], SJT: [31.371, -100.492], DYX: [32.538, -99.254], FWS: [32.573, -97.303],
-    GRK: [30.722, -97.383], EWX: [29.704, -98.029], HGX: [29.472, -95.079], CRP: [27.784, -97.511], BRO: [25.916, -97.419], DFX: [29.273, -100.281], EPZ: [31.873, -106.698],
-    SHV: [32.451, -93.841], LCH: [30.125, -93.216], POE: [31.155, -92.976], LIX: [30.337, -89.826], FDR: [34.362, -98.977], TLX: [35.333, -97.278], INX: [36.175, -95.565],
-    VNX: [36.741, -98.128], SRX: [35.290, -94.362], DDC: [37.761, -99.969], GLD: [39.367, -101.700], ICT: [37.654, -97.443], TWX: [38.997, -96.232], EAX: [38.810, -94.264],
-    LNX: [41.958, -100.576], UEX: [40.321, -98.442], OAX: [41.320, -96.367], ABR: [45.456, -98.413], UDX: [44.125, -102.830], FSD: [43.588, -96.729], BIS: [46.771, -100.761],
-    MVX: [47.528, -97.326], MBX: [48.393, -100.864], FTG: [39.787, -104.546], PUX: [38.459, -104.181], CYS: [41.152, -104.806], ABX: [35.150, -106.824], FDX: [34.634, -103.619],
-    MPX: [44.849, -93.566], DLH: [46.837, -92.210], DMX: [41.731, -93.723], DVN: [41.612, -90.581], SGF: [37.235, -93.400], LSX: [38.699, -90.683], LZK: [34.836, -92.262],
-    ILX: [40.150, -89.337], LOT: [41.605, -88.085], ARX: [43.823, -91.191], MKX: [42.968, -88.551], GRB: [44.499, -88.111], IND: [39.707, -86.280], IWX: [41.359, -85.700],
-    VWX: [38.260, -87.725], PAH: [37.068, -88.772], LVX: [37.975, -85.944], HPX: [36.737, -87.285], NQA: [35.345, -89.873], OHX: [36.247, -86.563], DGX: [32.280, -89.984],
-    GWX: [33.897, -88.329], BMX: [33.172, -86.770], HTX: [34.931, -86.084], ILN: [39.420, -83.822], DTX: [42.700, -83.472], GRR: [42.894, -85.545], BLX: [45.854, -108.607], GGW: [48.206, -106.625]};
+  // WSR-88D sites in the lower 48 (IEM uses the 3-letter id; coordinates from the Py-ART site list)
+  const NEXRAD = {ABR: [45.456, -98.413], ABX: [35.15, -106.823], AKQ: [36.984, -77.007], AMA: [35.233, -101.709], AMX: [25.611, -80.413], APX: [44.907, -84.72], ARX: [43.823, -91.191], ATX: [48.195, -122.494], BBX: [39.496, -121.632], BGM: [42.2, -75.985], BHX: [40.498, -124.292], BIS: [46.771, -100.76], BLX: [45.854, -108.606], BMX: [33.172, -86.77], BOX: [41.956, -71.138], BRO: [25.916, -97.419], BUF: [42.949, -78.737], BYX: [24.597, -81.703], CAE: [33.949, -81.119], CBW: [46.039, -67.807], CBX: [43.491, -116.234], CCX: [40.923, -78.004], CLE: [41.413, -81.86], CLX: [32.656, -81.042], CRI: [35.238, -97.46], CRP: [27.784, -97.511], CXX: [44.511, -73.166], CYS: [41.152, -104.806], DAX: [38.501, -121.677], DDC: [37.761, -99.968], DFX: [29.273, -100.28], DGX: [32.28, -89.984], DIX: [39.947, -74.411], DLH: [46.837, -92.21], DMX: [41.731, -93.723], DOX: [38.826, -75.44], DTX: [42.7, -83.472], DVN: [41.612, -90.581], DYX: [32.538, -99.254], EAX: [38.81, -94.264], EMX: [31.894, -110.63], ENX: [42.586, -74.064], EOX: [31.46, -85.459], EPZ: [31.873, -106.698], ESX: [35.701, -114.891], EVX: [30.564, -85.921], EWX: [29.704, -98.028], EYX: [35.098, -117.56], FCX: [37.024, -80.274], FDR: [34.362, -98.976], FDX: [34.635, -103.629], FFC: [33.363, -84.566], FSD: [43.588, -96.729], FSX: [34.574, -111.198], FTG: [39.787, -104.545], FWS: [32.573, -97.303], GGW: [48.206, -106.624], GJX: [39.062, -108.213], GLD: [39.367, -101.7], GRB: [44.498, -88.111], GRK: [30.722, -97.383], GRR: [42.894, -85.545], GSP: [34.883, -82.22], GWX: [33.897, -88.329], GYX: [43.891, -70.257], HDC: [30.519, -90.407], HDX: [33.076, -106.122], HGX: [29.472, -95.079], HNX: [36.314, -119.631], HPX: [36.737, -87.285], HTX: [34.931, -86.084], ICT: [37.654, -97.442], ICX: [37.591, -112.862], ILN: [39.42, -83.822], ILX: [40.151, -89.337], IND: [39.708, -86.28], INX: [36.175, -95.564], IWA: [33.289, -111.669], IWX: [41.409, -85.7], JAX: [30.484, -81.702], JGX: [32.675, -83.351], JKL: [37.591, -83.313], LBB: [33.654, -101.814], LCH: [30.125, -93.216], LGX: [47.116, -124.107], LIX: [30.337, -89.825], LNX: [41.958, -100.576], LOT: [41.604, -88.085], LRX: [40.74, -116.803], LSX: [38.699, -90.683], LTX: [33.989, -78.429], LVX: [37.975, -85.944], LWX: [38.976, -77.488], LZK: [34.836, -92.262], MAF: [31.943, -102.189], MAX: [42.081, -122.716], MBX: [48.392, -100.864], MHX: [34.776, -76.876], MKX: [42.968, -88.551], MLB: [28.113, -80.654], MOB: [30.679, -88.24], MPX: [44.849, -93.565], MQT: [46.531, -87.548], MRX: [36.168, -83.402], MSX: [47.041, -113.986], MTX: [41.263, -112.447], MUX: [37.155, -121.897], MVX: [47.528, -97.325], MXX: [32.537, -85.79], NKX: [32.919, -117.042], NQA: [35.345, -89.873], OAX: [41.32, -96.366], OHX: [36.247, -86.562], OKX: [40.866, -72.864], OTX: [47.681, -117.626], PAH: [37.068, -88.772], PBZ: [40.532, -80.218], PDT: [45.691, -118.853], POE: [31.155, -92.976], PUX: [38.459, -104.181], RAX: [35.665, -78.49], RGX: [39.754, -119.461], RIW: [43.066, -108.477], RLX: [38.312, -81.724], RTX: [45.715, -122.964], SFX: [43.106, -112.685], SGF: [37.235, -93.4], SHV: [32.451, -93.841], SJT: [31.371, -100.492], SOX: [33.818, -117.635], SRX: [35.291, -94.362], TBW: [27.705, -82.402], TFX: [47.46, -111.384], TLH: [30.398, -84.329], TLX: [35.333, -97.278], TWX: [38.997, -96.233], TYX: [43.756, -75.68], UDX: [44.125, -102.829], UEX: [40.321, -98.442], VAX: [30.89, -83.002], VBX: [34.838, -120.396], VNX: [36.741, -98.127], VTX: [34.412, -119.179], VWX: [38.26, -87.725], YUX: [32.495, -114.656]};
   const lvNearRadar = () => { const c = LIVE.map.getCenter(); let best = null, bd = 1e9;
     Object.entries(NEXRAD).forEach(([id, p]) => { const d = lvMi([c.lat, c.lng], p); if (d < bd) { bd = d; best = id; } }); return best; };
   const IEM_RAW = 'https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/';
@@ -4110,8 +4101,8 @@ const alertUnits = t => !isF || !t ? t : t
         Watches: dashed <b style="color:#ff6b6b">red</b> = tornado, <b style="color:#ffd43b">yellow</b> = severe · <b style="color:#4dabf7">blue</b> = SPC discussion · Reports: <b style="color:#e03131">●</b> tornado <b style="color:#ff922b">●</b> funnel <b style="color:#40c057">●</b> hail <b style="color:#339af0">●</b> wind (white ring = last 30 min)
         <span id="lvSatNote"></span><span id="lvObsNote" style="color:#ffb347"></span><span id="lvVelNote"></span><span id="lvLtgNote"></span><br>Obs: <b style="color:#ff8787">temperature</b> over <b style="color:#69db7c">dew point</b> (°F) with wind barbs (kt). Refreshes every 2 minutes while this tab is open.</div>
       <div id="lvNear"></div><div id="lvSpc" style="margin-top:10px"></div>`;
-    const map = LIVE.map = L.map('lvMap', {zoomControl: true, attributionControl: false, minZoom: 4, maxZoom: 12});
-    map.fitBounds([[31.5, -103.5], [46, -87]]);
+    const map = LIVE.map = L.map('lvMap', {zoomControl: true, attributionControl: false, minZoom: 3, maxZoom: 12});
+    map.fitBounds([[25, -124], [49, -67]]);
     L.tileLayer(TWMAP.base, {maxZoom: 16}).addTo(map);
     [['lvSat', 330], ['lvRadar', 360], ['lvLtg', 370], ['lvPoly', 400], ['lvWarn', 410], ['lvObs', 440], ['lvTrack', 450], ['labels', 460], ['lvLsr', 620], ['lvMe', 640]].forEach(([p, z]) => {
       map.createPane(p); map.getPane(p).style.zIndex = z; if (['lvSat', 'lvRadar', 'lvLtg', 'lvObs', 'labels', 'lvTrack'].includes(p)) map.getPane(p).style.pointerEvents = 'none'; });
