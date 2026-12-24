@@ -1,6 +1,11 @@
 {
- "version": 28,
+ "version": 29,
  "notes": [
+  {
+   "v": 29,
+   "date": "2026-12-23",
+   "msg": "Fix blank Chase tab with a saved city"
+  },
   {
    "v": 28,
    "date": "2026-12-23",
@@ -93,11 +98,6 @@
   },
   {
    "v": 10,
-   "date": "2026-12-18",
-   "msg": "Phone alerts"
-  },
-  {
-   "v": 9,
    "date": "2026-12-18",
    "msg": "Phone alerts"
   }

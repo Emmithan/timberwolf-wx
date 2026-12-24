@@ -4438,7 +4438,7 @@ const alertUnits = t => !isF || !t ? t : t
     if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '600px'}); io.observe(box); } else go(); })();
 
   // ---------- location bar ----------
-  const kcSections = () => [...document.querySelectorAll('main > section')].filter(s => !['locBar', 'userArea'].includes(s.id));
+  const kcSections = () => [...document.querySelectorAll('#twMain > section')].filter(s => !['locBar', 'userArea'].includes(s.id));   // only the Weather/Research page, never the Chase tab
   let showGen = 0;
   const lbCity = (p, d, acc) => { try { if (acc) renderLeaderboard($('uLb'), cityLbDays(acc, d.tz), {place: p.name, station: d.now.station, weekOnly: true,
       note: 'Rebuilt from the last week of archived model forecasts.'}); else { const b = $('uLb'); if (b) b.innerHTML = '<div class="muted">The leaderboard needs the accuracy check above.</div>'; } }
