@@ -39,6 +39,25 @@ const APPV = __APPV__, APPNOTES = __APPNOTES__;
     window.addEventListener('online', checkVersion);
     // tidy the ?v= left by an update
     if (new URLSearchParams(location.search).has('v')) { const u = new URL(location.href); u.searchParams.delete('v'); history.replaceState(null, '', u.href); } }
+  // keep a tab that stays open current: the cloud rebuilds the page every hour, so reload onto the newer copy
+  // (when the tab comes back into view, or after 3 quiet minutes), keeping the scroll spot. Never while typing,
+  // and only once per page build, so a cloud hiccup can't cause a reload loop.
+  if (web) {
+    const built = Date.parse(document.body.dataset.built || ''); let quiet = Date.now();
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { quiet = Date.now(); }, {passive: true}));
+    try { const s = JSON.parse(sessionStorage.getItem('tw_reload') || 'null');
+      if (s && Date.now() - s.at < 60e3) window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, s.y), 300)); } catch (e) { }
+    const refresh = () => {
+      if (!built || Date.now() - built < 75 * 60e3 || !navigator.onLine || document.hidden) return;
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      let s = {}; try { s = JSON.parse(sessionStorage.getItem('tw_reload') || '{}'); } catch (e) { }
+      if (s.built === built) return;                              // already reloaded for this build and it's still old: wait for the cloud
+      try { sessionStorage.setItem('tw_reload', JSON.stringify({built, y: window.scrollY, at: Date.now()})); } catch (e) { return; }
+      location.reload();
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refresh, 1500); });
+    setInterval(() => { if (Date.now() - quiet > 3 * 60e3) refresh(); }, 60e3);
+  }
   // offline banner
   const offline = () => topBar('offBar', 'position:sticky;top:0;z-index:1999;background:#495057;color:#fff;padding:8px 70px 8px 16px;font-size:14px',
     navigator.onLine ? '' : `📴 <b>You're offline.</b> Showing the forecast saved ${document.body.dataset.updated ? 'at ' + document.body.dataset.updated : 'earlier'}. Radar, live warnings and other cities need a connection.`);

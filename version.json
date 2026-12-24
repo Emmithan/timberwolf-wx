@@ -1,6 +1,11 @@
 {
- "version": 27,
+ "version": 28,
  "notes": [
+  {
+   "v": 28,
+   "date": "2026-12-23",
+   "msg": "Fix late banners, tab scroll, stale tabs"
+  },
   {
    "v": 27,
    "date": "2026-12-21",
@@ -95,11 +100,6 @@
    "v": 9,
    "date": "2026-12-18",
    "msg": "Phone alerts"
-  },
-  {
-   "v": 8,
-   "date": "2026-12-18",
-   "msg": "Garden and lawn + Sky tonight"
   }
  ]
 }

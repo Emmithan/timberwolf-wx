@@ -724,12 +724,15 @@ window.twTab = (() => {
   const T = ['weather', 'chase', 'research'], CLS = {weather: 'tW', chase: 'tC', research: 'tR'}, b = document.body;
   const fromHash = () => { const h = (location.hash || '').slice(1).toLowerCase(); return T.includes(h) ? h : null; };
   let cur = fromHash() || (() => { try { const t = localStorage.getItem('tw_tab'); return T.includes(t) ? t : 'weather'; } catch (e) { return 'weather'; } })();
+  const SCROLL = {};
   const set = (t, user) => {
-    if (!T.includes(t)) t = 'weather'; cur = t; T.forEach(x => b.classList.toggle(CLS[x], x === t));
+    if (!T.includes(t)) t = 'weather'; const prev = cur; cur = t;
+    if (user && prev && prev !== t) SCROLL[prev] = window.scrollY;              // before the page changes height
+    T.forEach(x => b.classList.toggle(CLS[x], x === t));
     document.querySelectorAll('#tabs [data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.setAttribute('aria-selected', x.dataset.t === t ? 'true' : 'false'); });
     try { localStorage.setItem('tw_tab', t); } catch (e) { }
     if (user) { try { history.replaceState(null, '', t === 'weather' ? location.pathname + location.search : '#' + t); } catch (e) { }
-      const top = document.getElementById('tabs').offsetTop; if (window.scrollY > top) window.scrollTo(0, top); }
+      if (prev && prev !== t) requestAnimationFrame(() => window.scrollTo(0, SCROLL[t] || 0)); }
     window.dispatchEvent(new CustomEvent('tw-tab', {detail: t})); setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
   };
   document.querySelectorAll('#tabs [data-t]').forEach(x => x.onclick = () => set(x.dataset.t, true));

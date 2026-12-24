@@ -583,9 +583,9 @@ def do_banner(box, vapid, st) -> bool:
             bits.append(f"Humidity {o['rh']}%")
         if o.get("dewpoint_f") is not None:
             bits.append(f"Dew pt {o['dewpoint_f']}°")
-        send(box, vapid, "banner", {"en": title, "es": title_es}, {"en": " · ".join(bits), "es": " · ".join(bits_es)}, tag="conditions", ttl=3600, urgency="low",
+        send(box, vapid, "banner", {"en": title, "es": title_es}, {"en": " · ".join(bits), "es": " · ".join(bits_es)}, tag="conditions", ttl=3600, urgency="normal",
              who=lambda s, pri=pri: (s.get("pri") or "olathe") == pri,
-             extra={"silent": True, "ts": int(when.timestamp() * 1000)})
+             extra={"silent": True, "ts": int(time.time() * 1000)})
     return False
 
 
