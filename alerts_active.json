@@ -1,0 +1,13 @@
+{
+ "checked": "2026-12-26T23:01:10.031016+00:00",
+ "alerts": [
+  {
+   "id": "miss850-2026-12-26T12:00:00+00:00",
+   "level": "info",
+   "title": "1 forecast(s) missed Topeka's 850 mb temp by \u2265 3 \u00b0C",
+   "message": "Balloon 3.4 \u00b0C at Sat 6 AM. Worst: HRRR 48 h +3.3 \u00b0C.",
+   "until": "2026-12-27T12:00:00+00:00",
+   "source": "Verification"
+  }
+ ]
+}
