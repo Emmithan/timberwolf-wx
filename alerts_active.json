@@ -1,0 +1,13 @@
+{
+ "checked": "2027-01-02T17:48:26.131710+00:00",
+ "alerts": [
+  {
+   "id": "misssfc-2027-01-02T00:00:00+00:00",
+   "level": "info",
+   "title": "1 forecast(s) missed airport temps by \u2265 8 \u00b0F",
+   "message": "At Fri 6 PM. Worst: HRRR 48 h at KOJC -8 \u00b0F.",
+   "until": "2027-01-03T00:00:00+00:00",
+   "source": "Verification"
+  }
+ ]
+}
